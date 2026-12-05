@@ -1,0 +1,38 @@
+# Defaults; each environment overrides them in deploy/envs/<env>/values.yaml.
+image:
+  repository: ghcr.io/kodanix/pulzus
+  # Deploy by immutable digest when set (CI writes it); tag is a fallback for local builds.
+  digest: ""
+  tag: dev
+  pullPolicy: IfNotPresent
+
+environment: dev
+
+api:
+  replicas: 1
+  resources:
+    requests: { cpu: 50m, memory: 96Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+worker:
+  replicas: 1
+  failureThreshold: 3
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 192Mi }
+
+# Demo endpoint with a switchable outage, used by the e2e flows. Never in production.
+target:
+  enabled: false
+
+database:
+  # Secret with key "password", created outside the chart (OpenTofu); never stored in Git.
+  existingSecret: pulzus-db
+  storage: 1Gi
+  image: postgres:16.6-alpine
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+networkPolicy:
+  enabled: true

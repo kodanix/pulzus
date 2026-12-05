@@ -1,0 +1,36 @@
+{{- if .Values.target.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulzus-target
+  labels: {{- include "pulzus.labels" . | nindent 4 }}
+    app.kubernetes.io/name: pulzus-target
+spec:
+  replicas: 1   # outage state lives in memory, so exactly one replica
+  selector:
+    matchLabels: { app.kubernetes.io/name: pulzus-target }
+  template:
+    metadata:
+      labels: {{- include "pulzus.labels" . | nindent 8 }}
+        app.kubernetes.io/name: pulzus-target
+    spec:
+      {{- include "pulzus.podSecurity" . | nindent 6 }}
+      containers:
+        - name: target
+          image: {{ include "pulzus.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["uvicorn", "pulzus.target:app", "--host", "0.0.0.0", "--port", "8080"]
+          ports: [{ name: http, containerPort: 8080 }]
+          resources:
+            requests: { cpu: 10m, memory: 48Mi }
+            limits: { cpu: 200m, memory: 128Mi }
+          {{- include "pulzus.containerSecurity" . | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulzus-target
+spec:
+  selector: { app.kubernetes.io/name: pulzus-target }
+  ports: [{ name: http, port: 8080, targetPort: http }]
+{{- end }}

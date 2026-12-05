@@ -35,8 +35,15 @@ case "${1:-help}" in
              $DC exec -T db pg_dump -U pulzus -d pulzus -Fc > "$f"; echo "$f" ;;
   restore)   [ -f "${2:-}" ] || { echo "usage: $0 restore FILE" >&2; exit 2; }
              $DC exec -T db pg_restore -U pulzus -d pulzus --clean --if-exists < "$2"; echo "restored $2" ;;
+  k8s)
+    # Kubernetes, OpenTofu and Argo CD tools run in a pinned toolbox container.
+    shift
+    mkdir -p .local
+    docker build -q -t pulzus-toolbox:1 tooling >/dev/null
+    docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock \
+      -v "$PWD:$PWD" -w "$PWD" pulzus-toolbox:1 tooling/lab.sh "$@" ;;
   logs)      $DC logs -f "${2:-api}" ;;
   down)      $DC --profile observability --profile test down ;;
   clean)     $DC --profile observability --profile test down -v --remove-orphans; rm -rf .local ;;
-  *)         echo "usage: $0 {up|obs|unit|e2e|drill|backup|restore FILE|logs [svc]|down|clean}" ;;
+  *)         echo "usage: $0 {up|obs|unit|e2e|drill|k8s CMD|backup|restore FILE|logs [svc]|down|clean}" ;;
 esac

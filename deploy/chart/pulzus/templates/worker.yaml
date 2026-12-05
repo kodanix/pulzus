@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pulzus-worker
+  labels: {{- include "pulzus.labels" . | nindent 4 }}
+    app.kubernetes.io/name: pulzus-worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: { app.kubernetes.io/name: pulzus-worker }
+  template:
+    metadata:
+      labels: {{- include "pulzus.labels" . | nindent 8 }}
+        app.kubernetes.io/name: pulzus-worker
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9100"
+    spec:
+      {{- include "pulzus.podSecurity" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ include "pulzus.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "pulzus.worker"]
+          env:
+            {{- include "pulzus.dbEnv" . | nindent 12 }}
+            - name: FAILURE_THRESHOLD
+              value: {{ .Values.worker.failureThreshold | quote }}
+          ports: [{ name: metrics, containerPort: 9100 }]
+          livenessProbe:
+            httpGet: { path: /metrics, port: metrics }
+            periodSeconds: 10
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          {{- include "pulzus.containerSecurity" . | nindent 10 }}
+          volumeMounts: {{- include "pulzus.dbMount" . | nindent 12 }}
+      volumes: {{- include "pulzus.dbVolume" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulzus-worker
+  labels: {{- include "pulzus.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: pulzus-worker }
+  ports: [{ name: metrics, port: 9100, targetPort: metrics }]

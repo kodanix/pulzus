@@ -1,0 +1,37 @@
+name: promote-production
+# Manual, reviewed promotion: copies the digest that is already running and tested in staging
+# into production values and opens a PR. Merging the PR is the release; Argo CD applies it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy staging digest to production on a branch
+        id: copy
+        run: |
+          DIGEST=$(sed -n 's|^  digest: "\(sha256:[0-9a-f]*\)".*|\1|p' deploy/envs/staging/values.yaml)
+          [ -n "$DIGEST" ] || { echo "staging has no digest yet" >&2; exit 1; }
+          sed -i "s|^  digest: .*|  digest: \"$DIGEST\"   # promoted from staging|" deploy/envs/production/values.yaml
+          git diff --quiet && { echo "production already runs $DIGEST"; exit 0; }
+          BRANCH="promote/${DIGEST:7:12}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "deploy(production): promote pulzus@${DIGEST:7:12} from staging"
+          git push -u origin "$BRANCH"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+      - name: Open the release PR
+        if: steps.copy.outputs.branch != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh pr create --base main --head "${{ steps.copy.outputs.branch }}" \
+            --title "Release pulzus@${{ steps.copy.outputs.digest }} to production" \
+            --body "Promotes the digest verified in staging. Rollback: revert this PR."

@@ -1,0 +1,17 @@
+{{- if .Values.networkPolicy.enabled }}
+# Only the api and worker may reach PostgreSQL.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pulzus-db-ingress
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: pulzus-db }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app.kubernetes.io/name: pulzus-api } }
+        - podSelector: { matchLabels: { app.kubernetes.io/name: pulzus-worker } }
+        - podSelector: { matchLabels: { app.kubernetes.io/name: pulzus-backup } }
+      ports: [{ port: 5432 }]
+{{- end }}

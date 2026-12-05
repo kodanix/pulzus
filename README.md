@@ -7,9 +7,9 @@ interval, stores every result in PostgreSQL, opens an incident after repeated fa
 resolves it automatically when the endpoint recovers. The API exposes history, 24 h uptime and
 incidents; Prometheus and Grafana show SLIs against stated SLOs.
 
-> **Draft status (2026-12-05):** local environment, tests, metrics and CI are in place.
-> Kubernetes/Helm, Argo CD, OpenTofu and Ansible parts are not written yet; see
-> [docs/PLAN.md](docs/PLAN.md).
+> **Draft status (2026-12-05):** the local environment, tests and metrics are verified.
+> The Helm chart renders and validates for both environments. The CI, kind, OpenTofu and
+> Argo CD parts are written but have not run yet; see [docs/PLAN.md](docs/PLAN.md).
 
 ## Requirements
 
@@ -50,6 +50,22 @@ curl -s localhost:8080/monitors/1
 curl -s localhost:8080/incidents?open_only=true
 ```
 
+## Kubernetes, GitOps and IaC
+
+```sh
+./pulzus.sh k8s up        # OpenTofu: kind cluster, staging/production namespaces, DB secrets, Argo CD;
+                          # then Argo CD deploys both environments from deploy/envs/* in Git
+./pulzus.sh k8s status    # Argo CD sync/health, revision and running image per environment
+./pulzus.sh k8s e2e       # the same user-flow tests, against staging
+./pulzus.sh k8s drift     # scale by hand and watch Argo CD restore the Git state
+./pulzus.sh k8s down      # destroy everything OpenTofu created
+```
+
+Release flow: a green build on `main` pushes `ghcr.io/kodanix/pulzus` by digest, signs it,
+attaches the SBOM, and commits that digest to `deploy/envs/staging/values.yaml`. Argo CD
+syncs staging. The `promote-production` workflow opens a PR that copies the staging digest to
+production; merging it is the release, reverting it is the rollback.
+
 ## Backup and restore
 
 ```sh
@@ -64,8 +80,13 @@ curl -s localhost:8080/incidents?open_only=true
 | `src/pulzus/` | API (`api.py`), worker (`worker.py`), incident logic (`incidents.py`), schema, demo target |
 | `tests/unit/`, `tests/e2e/` | Unit tests; end-to-end user flows that run against any deployed stack via `API_URL` |
 | `compose.yaml`, `pulzus.sh` | Local environment and single entry point |
+| `deploy/chart/pulzus/` | Helm chart: api, worker, PostgreSQL StatefulSet, NetworkPolicy, demo target |
+| `deploy/envs/{staging,production}/` | Desired state per environment (Git is the source of truth) |
+| `deploy/argocd/` | Argo CD AppProject and Applications |
+| `infra/` | OpenTofu: kind cluster, namespaces, per-environment DB secrets, Argo CD |
+| `tooling/` | Pinned, checksum-verified toolbox image (kind, kubectl, helm, tofu, kubeconform) |
 | `observability/` | Prometheus scrape config, SLI recording rules and alerts, Grafana dashboard |
-| `.github/workflows/ci.yml` | Tests, image build, SBOM, vulnerability and secret scan, push and sign |
+| `.github/workflows/` | `ci.yml`: tests, manifests, kind deploy, image, SBOM, scans, sign, staging promotion; `promote.yml`: production release PR |
 | `docs/` | Architecture and decisions, plan, AI usage |
 
 ## Secrets

@@ -32,8 +32,43 @@ jobs:
         if: always()
         with: { name: test-logs, path: out/ }
 
-  image:
+  manifests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Helm lint, render both environments, validate against the Kubernetes schema
+        run: |
+          docker build -q -t pulzus-toolbox:1 tooling >/dev/null
+          docker run --rm -v "$PWD:/w" -w /w pulzus-toolbox:1 sh -ec '
+            helm lint deploy/chart/pulzus
+            for env in staging production; do
+              helm template pulzus deploy/chart/pulzus -n $env -f deploy/envs/$env/values.yaml > /tmp/$env.yaml
+              kubeconform -strict -summary -kubernetes-version 1.34.0 /tmp/$env.yaml
+            done
+            tofu fmt -check -recursive infra
+            tofu -chdir=infra init -backend=false -input=false && tofu -chdir=infra validate'
+
+  k8s:
     needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy to kind with Helm and run the user flows against the cluster
+        run: ./pulzus.sh k8s smoke
+      - name: Rollout of a broken release is held back, then rolled back
+        run: ./pulzus.sh k8s helm-rollback-drill
+      - name: Cluster state
+        if: always()
+        run: |
+          mkdir -p out
+          docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" pulzus-toolbox:1 sh -c \
+            'export KUBECONFIG=$PWD/.local/kubeconfig; kubectl get all,events -n staging' > out/k8s-state.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: k8s-state, path: out/ }
+
+  image:
+    needs: [test, manifests, k8s]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -59,11 +94,41 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: supply-chain, path: out/ }
-      - name: Push and sign (main only)
+      - name: Push to GHCR (main only)
+        id: push
         if: github.ref == 'refs/heads/main'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE:sha-${GITHUB_SHA::12}"
-          DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-${GITHUB_SHA::12}")
-          echo "$DIGEST" | tee out/digest.txt
-          # TODO: cosign sign --yes "$DIGEST" and cosign attest --predicate out/sbom.spdx.json
+          DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-${GITHUB_SHA::12}" | cut -d@ -f2)
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@v3   # TODO: pin to full commit SHA
+        if: github.ref == 'refs/heads/main'
+      - name: Sign image and attach SBOM attestation (keyless, GitHub OIDC)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"
+          cosign attest --yes --type spdxjson --predicate out/sbom.spdx.json "$IMAGE@${{ steps.push.outputs.digest }}"
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+
+  promote-staging:
+    # GitOps: CI never touches the cluster. It records the new digest in Git; Argo CD syncs it.
+    if: github.ref == 'refs/heads/main'
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: { group: promote-staging, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write digest to deploy/envs/staging/values.yaml and commit
+        env:
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          sed -i "s|^  digest: .*|  digest: \"$DIGEST\"   # written by CI from commit ${GITHUB_SHA::12}|" deploy/envs/staging/values.yaml
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy(staging): pulzus@${DIGEST:7:12} from ${GITHUB_SHA::12} [skip ci]"
+          git push

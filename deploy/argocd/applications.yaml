@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulzus-staging
+  namespace: argocd
+spec:
+  project: pulzus
+  source:
+    repoURL: https://github.com/kodanix/pulzus.git
+    targetRevision: main
+    path: deploy/chart/pulzus
+    helm:
+      releaseName: pulzus
+      valueFiles: [../../envs/staging/values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true   # manual drift (kubectl edit/scale) is reverted to the Git state
+    syncOptions: [CreateNamespace=false]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulzus-production
+  namespace: argocd
+spec:
+  project: pulzus
+  source:
+    repoURL: https://github.com/kodanix/pulzus.git
+    targetRevision: main
+    path: deploy/chart/pulzus
+    helm:
+      releaseName: pulzus
+      valueFiles: [../../envs/production/values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true   # manual drift (kubectl edit/scale) is reverted to the Git state
+    syncOptions: [CreateNamespace=false]

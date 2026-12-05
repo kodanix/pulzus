@@ -1,0 +1,12 @@
+# Production: changed only by a reviewed PR that copies a digest already verified in staging.
+environment: production
+image:
+  digest: ""   # written by .github/workflows/promote.yml
+api:
+  replicas: 2
+worker:
+  replicas: 2   # SKIP LOCKED lets two workers share monitors without double probes
+target:
+  enabled: false
+database:
+  storage: 2Gi

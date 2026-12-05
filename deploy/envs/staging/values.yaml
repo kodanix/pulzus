@@ -1,0 +1,10 @@
+# Staging: updated automatically by CI after every green build on main (GitOps).
+environment: staging
+image:
+  digest: ""   # written by .github/workflows/ci.yml (promote-staging job)
+api:
+  replicas: 1
+worker:
+  replicas: 1
+target:
+  enabled: true

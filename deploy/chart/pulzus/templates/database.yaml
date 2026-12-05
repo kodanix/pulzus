@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pulzus-db
+  labels: {{- include "pulzus.labels" . | nindent 4 }}
+    app.kubernetes.io/name: pulzus-db
+spec:
+  serviceName: pulzus-db
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: pulzus-db }
+  template:
+    metadata:
+      labels: {{- include "pulzus.labels" . | nindent 8 }}
+        app.kubernetes.io/name: pulzus-db
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70          # postgres user in the alpine image
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: {{ .Values.database.image | quote }}
+          env:
+            - { name: POSTGRES_DB, value: pulzus }
+            - { name: POSTGRES_USER, value: pulzus }
+            - { name: POSTGRES_PASSWORD_FILE, value: /run/secrets/db/password }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports: [{ name: postgres, containerPort: 5432 }]
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "pulzus", "-d", "pulzus"] }
+            periodSeconds: 3
+          resources: {{- toYaml .Values.database.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            {{- include "pulzus.dbMount" . | nindent 12 }}
+      volumes:
+        - { name: run, emptyDir: {} }
+        {{- include "pulzus.dbVolume" . | nindent 8 }}
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: {{ .Values.database.storage }} } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pulzus-db
+  labels: {{- include "pulzus.labels" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: pulzus-db }
+  ports: [{ name: postgres, port: 5432, targetPort: postgres }]
