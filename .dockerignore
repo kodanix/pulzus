@@ -1,0 +1,7 @@
+.git
+.local
+evidence
+docs
+deploy
+infra
+**/__pycache__

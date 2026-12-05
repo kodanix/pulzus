@@ -1,0 +1,75 @@
+# Pulzus – URL uptime monitor with a reproducible delivery pipeline
+
+Individual project for *Felhő és DevOps alapok gyak.* (IML644L, 2026/27/1).
+
+Pulzus lets a user register HTTP(S) endpoints. A background worker probes each one on its own
+interval, stores every result in PostgreSQL, opens an incident after repeated failures and
+resolves it automatically when the endpoint recovers. The API exposes history, 24 h uptime and
+incidents; Prometheus and Grafana show SLIs against stated SLOs.
+
+> **Draft status (2026-12-05):** local environment, tests, metrics and CI are in place.
+> Kubernetes/Helm, Argo CD, OpenTofu and Ansible parts are not written yet; see
+> [docs/PLAN.md](docs/PLAN.md).
+
+## Requirements
+
+Docker Engine (or Docker Desktop with Linux containers, WSL2 on Windows) with Compose v2 and a
+POSIX shell. Nothing else on the host: tests, scanners and tools run in containers.
+The first run needs internet access to pull pinned images and Python packages.
+
+## Quick start from a clean checkout
+
+```sh
+./pulzus.sh up        # builds the image, generates a local DB password, starts db/api/worker/target
+./pulzus.sh e2e       # automated user flows 1–3 against the running stack
+./pulzus.sh drill     # recovery flow 4: stops and restarts PostgreSQL, checks degradation and recovery
+./pulzus.sh obs       # adds Prometheus + Grafana (http://127.0.0.1:3000, dashboard "Pulzus – SLI/SLO")
+./pulzus.sh clean     # removes containers, volumes and the generated .local/ directory
+```
+
+API docs: http://127.0.0.1:8080/docs. Only `127.0.0.1` ports are published.
+
+## User flows
+
+| # | Flow | Automated check |
+|---|------|-----------------|
+| 1 | Register a monitor, see successful checks and 24 h uptime | `tests/e2e/test_flows.py::test_flow1_…` |
+| 2 | **Error path:** the target starts returning 503 → after 3 failures the monitor goes `down` and an incident opens → the target recovers → the incident is resolved | `test_flow2_…` |
+| 3 | Invalid input (bad URL scheme, empty name, too short interval, unknown id) is rejected with 422/404 and nothing is stored | `test_flow3_…` |
+| 4 | **Recovery path:** PostgreSQL goes down → `/readyz` returns 503 and data endpoints return 503 while `/healthz` stays 200 (no restart loop) → the database returns → API and worker recover without a restart | `tests/e2e/test_recovery.py` via `./pulzus.sh drill` |
+
+The `target` service is a demo endpoint whose outage can be switched on (`POST /admin/fail`)
+and off (`POST /admin/recover`). It exists only in local and test environments.
+
+## Example
+
+```sh
+curl -s -X POST localhost:8080/monitors -H 'content-type: application/json' \
+  -d '{"name":"demo","url":"http://target:8080/","interval_s":5}'
+curl -s localhost:8080/monitors/1
+curl -s localhost:8080/incidents?open_only=true
+```
+
+## Backup and restore
+
+```sh
+./pulzus.sh backup                 # pg_dump custom format into .local/backups/
+./pulzus.sh restore .local/backups/pulzus-<timestamp>.dump
+```
+
+## Repository layout
+
+| Path | Content |
+|------|---------|
+| `src/pulzus/` | API (`api.py`), worker (`worker.py`), incident logic (`incidents.py`), schema, demo target |
+| `tests/unit/`, `tests/e2e/` | Unit tests; end-to-end user flows that run against any deployed stack via `API_URL` |
+| `compose.yaml`, `pulzus.sh` | Local environment and single entry point |
+| `observability/` | Prometheus scrape config, SLI recording rules and alerts, Grafana dashboard |
+| `.github/workflows/ci.yml` | Tests, image build, SBOM, vulnerability and secret scan, push and sign |
+| `docs/` | Architecture and decisions, plan, AI usage |
+
+## Secrets
+
+The repository contains no credentials. `pulzus.sh` generates a random database password into
+the git-ignored `.local/db_password`, which Compose mounts as a file secret
+(`DB_PASSWORD_FILE`). CI pushes to GHCR with the short-lived workflow token.

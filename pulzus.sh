@@ -1,0 +1,42 @@
+#!/bin/sh
+# Single entry point. Host needs only Docker with Compose v2 and a POSIX shell.
+set -eu
+cd "$(dirname "$0")"
+command -v docker >/dev/null 2>&1 || { echo "Docker is required." >&2; exit 2; }
+DC="docker compose"
+
+ensure_secret() {
+  # Random local-only password; real deployments get theirs from a secret store.
+  mkdir -p .local
+  [ -s .local/db_password ] || od -An -N24 -tx1 /dev/urandom | tr -d ' \n' > .local/db_password
+  # 0644: Compose file secrets are bind mounts and the containers run as non-root users.
+  # The .local directory itself is 0700, so other host users still cannot read it.
+  chmod 700 .local; chmod 644 .local/db_password
+}
+
+case "${1:-help}" in
+  up)        ensure_secret; $DC up -d --build --wait db api worker target; echo "READY: http://127.0.0.1:8080/docs" ;;
+  obs)       ensure_secret; $DC --profile observability up -d --wait; echo "Grafana: http://127.0.0.1:3000" ;;
+  unit)      docker build -q --target test -t pulzus:test . >/dev/null; docker run --rm pulzus:test ;;
+  e2e)
+    ensure_secret
+    $DC up -d --build --wait db api worker target
+    $DC --profile test run --rm --build e2e ;;
+  drill)
+    # Recovery drill: stop the database, check graceful degradation, start it, check recovery.
+    ensure_secret
+    $DC up -d --build --wait db api worker target
+    $DC stop db
+    $DC --profile test run --rm --build -e PHASE=down e2e pytest -q -p no:cacheprovider tests/e2e/test_recovery.py || { $DC start db; exit 1; }
+    $DC start db
+    $DC --profile test run --rm -e PHASE=up e2e pytest -q -p no:cacheprovider tests/e2e/test_recovery.py ;;
+  backup)    ensure_secret; mkdir -p .local/backups
+             f=".local/backups/pulzus-$(date -u +%Y%m%dT%H%M%SZ).dump"
+             $DC exec -T db pg_dump -U pulzus -d pulzus -Fc > "$f"; echo "$f" ;;
+  restore)   [ -f "${2:-}" ] || { echo "usage: $0 restore FILE" >&2; exit 2; }
+             $DC exec -T db pg_restore -U pulzus -d pulzus --clean --if-exists < "$2"; echo "restored $2" ;;
+  logs)      $DC logs -f "${2:-api}" ;;
+  down)      $DC --profile observability --profile test down ;;
+  clean)     $DC --profile observability --profile test down -v --remove-orphans; rm -rf .local ;;
+  *)         echo "usage: $0 {up|obs|unit|e2e|drill|backup|restore FILE|logs [svc]|down|clean}" ;;
+esac

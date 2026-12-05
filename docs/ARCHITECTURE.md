@@ -1,0 +1,33 @@
+# Architecture and decisions
+
+```text
+user ──HTTP──▶ api (FastAPI) ──SQL──▶ PostgreSQL ◀──SQL── worker ──HTTP probes──▶ monitored URLs
+                 │ /metrics                                  │ :9100/metrics
+                 └──────────────▶ Prometheus ◀───────────────┘
+                                     │ recording rules (SLIs), alerts
+                                     ▼
+                                  Grafana
+```
+
+One container image, three roles selected by command: `api`, `worker`, and the demo `target`.
+
+## Decisions
+
+| Decision | Reason | Alternative considered |
+|----------|--------|------------------------|
+| Separate worker process instead of probing inside the API | Probes are periodic and slow; API latency and availability must not depend on them. Each can be scaled and observed on its own. | Background task inside the API: simpler, but one crash takes both down and replicas would duplicate probes. |
+| PostgreSQL as the only stateful component, no message queue | The database already holds the schedule (`next_check_at`); `FOR UPDATE SKIP LOCKED` lets several workers share work without double probing. One less component to secure and back up. | Redis/RabbitMQ queue: extra moving part with no benefit at this scale. |
+| "One open incident per monitor" enforced by a partial unique index | Correctness survives races between worker replicas, not just in code paths. | Application-level check only. |
+| Incident logic as a pure function (`incidents.decide`) | Unit-testable without a database; the threshold behaviour is the core business rule. | Logic inline in SQL/worker loop. |
+| `/healthz` (liveness) independent of the database, `/readyz` checks it | A database outage must stop traffic to the API, not restart-loop it. Verified by flow 4. | Single health endpoint. |
+| Secrets only via `*_FILE`, no defaults | Same code path for Compose file secrets and Kubernetes Secret volumes; a missing secret fails loudly. | Environment variable with a dev default: easy to leak into production. |
+| Scanners (Trivy, Syft) run as pinned container images, not marketplace actions | The trivy-action tags were hijacked in a 2026 supply-chain incident (CVE-2026-33634); pinned images give the same command locally and in CI. | `aquasecurity/trivy-action` pinned by SHA. |
+| Debian security updates applied at build time | The first scan of `python:3.12-slim` found 7 fixable HIGH/CRITICAL OS findings (OpenSSL, zstd). | Wait for a new upstream base image. |
+
+## Guesses and open points (draft)
+
+- Image versions for Prometheus, Grafana, Trivy and Syft were chosen to exist, not checked as the
+  latest; confirm before the final evidence run.
+- GitHub Actions are referenced by major tag; pin them to full commit SHAs before the first push.
+- The SLO targets (99 % availability, 95 % < 250 ms, staleness < 30 s) are reasonable defaults,
+  not derived from real traffic; the 5-minute windows are shortened for the lab.

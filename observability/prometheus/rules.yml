@@ -1,0 +1,33 @@
+# SLIs and SLOs. Window shortened to 5m for the local lab; production would use 30d.
+groups:
+  - name: pulzus-sli
+    rules:
+      # SLI 1, API availability: share of requests not answered with 5xx. SLO 99%.
+      - record: pulzus:api_availability:ratio_rate5m
+        expr: |
+          1 - (sum(rate(pulzus_http_requests_total{code=~"5.."}[5m])) or vector(0))
+              / clamp_min(sum(rate(pulzus_http_requests_total[5m])), 1e-9)
+      # SLI 2, API latency: share of requests faster than 250 ms. SLO 95%.
+      - record: pulzus:api_latency_good:ratio_rate5m
+        expr: |
+          sum(rate(pulzus_http_request_duration_seconds_bucket{le="0.25"}[5m]))
+            / clamp_min(sum(rate(pulzus_http_request_duration_seconds_count[5m])), 1e-9)
+      # SLI 3, check freshness: seconds since the worker last finished a loop. SLO < 30 s.
+      - record: pulzus:worker_staleness_seconds
+        expr: time() - pulzus_worker_last_cycle_timestamp_seconds
+      - record: pulzus:check_failure:ratio_rate5m
+        expr: |
+          (sum(rate(pulzus_checks_total{result="fail"}[5m])) or vector(0))
+            / clamp_min(sum(rate(pulzus_checks_total[5m])), 1e-9)
+  - name: pulzus-alerts
+    rules:
+      - alert: PulzusApiAvailabilityBelowSLO
+        expr: pulzus:api_availability:ratio_rate5m < 0.99
+        for: 2m
+        labels: { severity: page }
+        annotations: { summary: "API availability below 99% SLO" }
+      - alert: PulzusWorkerStalled
+        expr: pulzus:worker_staleness_seconds > 30
+        for: 1m
+        labels: { severity: page }
+        annotations: { summary: "Checks are not running; monitor data is stale" }
