@@ -1,7 +1,7 @@
 # Production: changed only by a reviewed PR that copies a digest already verified in staging.
 environment: production
 image:
-  digest: ""   # written by .github/workflows/promote.yml
+  digest: "sha256:cb17100c7796f52178ddcbda3eb77a97df35fa32ff7484e242c4b70941067eda"   # promoted from staging
 api:
   replicas: 2
 worker:
