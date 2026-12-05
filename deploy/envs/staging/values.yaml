@@ -1,7 +1,7 @@
 # Staging: updated automatically by CI after every green build on main (GitOps).
 environment: staging
 image:
-  digest: ""   # written by .github/workflows/ci.yml (promote-staging job)
+  digest: "sha256:3ec7198c3a92245131584f5abc85e31ec339ee4a731a417e272d3900f1991c9f"   # written by CI from commit d5174c0c9f51
 api:
   replicas: 1
 worker:
