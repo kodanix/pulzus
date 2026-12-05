@@ -1,0 +1,31 @@
+name: gitops
+# Full reproduction from a clean runner: OpenTofu creates the cluster and Argo CD, Argo CD
+# deploys the environments from this repository, then the user flows run against staging.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [ci]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  gitops:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }   # the desired state Argo CD will read
+      - name: OpenTofu apply (kind, namespaces, secrets, Argo CD) and Argo CD sync from Git
+        run: ./pulzus.sh k8s up 2>&1 | tee up.log
+      - name: Second OpenTofu plan must show no changes
+        run: ./pulzus.sh k8s plan 2>&1 | tail -20
+      - name: User flows against staging (deployed by Argo CD)
+        run: ./pulzus.sh k8s e2e staging
+      - name: Drift is corrected by Argo CD self-heal
+        run: ./pulzus.sh k8s drift
+      - name: Final state
+        if: always()
+        run: ./pulzus.sh k8s status

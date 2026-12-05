@@ -61,6 +61,9 @@ curl -s localhost:8080/incidents?open_only=true
 ./pulzus.sh k8s down      # destroy everything OpenTofu created
 ```
 
+The `gitops` workflow runs exactly these steps on a clean GitHub runner after every green
+`ci` run on `main`, plus a second `tofu plan` that must report no changes.
+
 Release flow: a green build on `main` pushes `ghcr.io/kodanix/pulzus` by digest, signs it,
 attaches the SBOM, and commits that digest to `deploy/envs/staging/values.yaml`. Argo CD
 syncs staging. The `promote-production` workflow opens a PR that copies the staging digest to
@@ -86,7 +89,7 @@ production; merging it is the release, reverting it is the rollback.
 | `infra/` | OpenTofu: kind cluster, namespaces, per-environment DB secrets, Argo CD |
 | `tooling/` | Pinned, checksum-verified toolbox image (kind, kubectl, helm, tofu, kubeconform) |
 | `observability/` | Prometheus scrape config, SLI recording rules and alerts, Grafana dashboard |
-| `.github/workflows/` | `ci.yml`: tests, manifests, kind deploy, image, SBOM, scans, sign, staging promotion; `promote.yml`: production release PR |
+| `.github/workflows/` | `ci.yml`: tests, manifests, kind deploy, image, SBOM, scans, sign, staging promotion; `promote.yml`: production release PR; `gitops.yml`: OpenTofu + Argo CD reproduction on a clean runner |
 | `docs/` | Architecture and decisions, plan, AI usage |
 
 ## Secrets

@@ -31,9 +31,17 @@ case "${1:-help}" in
     log "Argo CD project and applications (desired state lives in Git)"
     kubectl apply -f deploy/argocd/project.yaml -f deploy/argocd/applications.yaml
     for env in staging production; do
+      if ! grep -q '^  digest: "sha256:' "deploy/envs/$env/values.yaml"; then
+        echo "$env: no released digest in Git yet, not waiting for it"; continue
+      fi
+      kubectl -n argocd wait "application/pulzus-$env" --for=jsonpath='{.status.sync.status}'=Synced --timeout=600s
       kubectl -n argocd wait "application/pulzus-$env" --for=jsonpath='{.status.health.status}'=Healthy --timeout=600s
     done
     "$0" status ;;
+
+  plan)  # idempotency check: a second plan right after apply must report no changes
+    tofu -chdir=infra init -input=false >/dev/null
+    tofu -chdir=infra plan -input=false -detailed-exitcode -lock=false && echo "IDEMPOTENT: no changes" ;;
 
   status)
     kubectl -n argocd get applications -o custom-columns=NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision
@@ -84,5 +92,5 @@ case "${1:-help}" in
   down)
     tofu -chdir=infra destroy -input=false -auto-approve || kind delete cluster --name "$CLUSTER" ;;
 
-  *) echo "usage: pulzus.sh k8s {up|status|e2e [env]|drift|smoke|helm-rollback-drill|down}" ;;
+  *) echo "usage: pulzus.sh k8s {up|plan|status|e2e [env]|drift|smoke|helm-rollback-drill|down}" ;;
 esac

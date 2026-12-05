@@ -20,6 +20,6 @@ at least one automated user-flow check.
 ## Order of work (suggested)
 
 1. Dan reviews this draft; create the private GitHub repo and push; get CI green.
-2. Fix whatever the first CI runs reveal in the kind, OpenTofu and Argo CD parts (none could run in Claude's sandbox).
+2. Fix whatever the first CI runs reveal in the kind, OpenTofu and Argo CD parts (not yet run end to end).
 3. Ansible decision, Argo CD live run on Dan's machine or in CI.
 4. Evidence runs from a fresh clone, `evidence/` folder, `docs/AI.md`, final README.
