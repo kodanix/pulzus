@@ -1,0 +1,21 @@
+# Excerpt: gitops workflow, run 47576388127 (commit c5124d3, 2026-12-05)
+# Full log: https://github.com/kodanix/pulzus/actions/runs/47576388127
+
+Apply complete! Resources: 8 added, 0 changed, 0 destroyed.
+application.argoproj.io/pulzus-staging condition met
+application.argoproj.io/pulzus-staging condition met
+production: no released digest in Git yet, not waiting for it
+NAME                SYNC     HEALTH        REVISION
+pulzus-production   Synced   Progressing   c5124d31f9534cd7a500a32a8dcd9833ba88cea3
+pulzus-staging      Synced   Healthy       c5124d31f9534cd7a500a32a8dcd9833ba88cea3
+image: ghcr.io/kodanix/pulzus@sha256:cb17100c7796f52178ddcbda3eb77a97df35fa32ff7484e242c4b70941067eda
+image: ghcr.io/kodanix/pulzus:dev
+No changes. Your infrastructure matches the configuration.
+IDEMPOTENT: no changes
+3 passed in 10.22s
+self-healed back to 1 replicas
+NAME                SYNC     HEALTH        REVISION
+pulzus-production   Synced   Progressing   c5124d31f9534cd7a500a32a8dcd9833ba88cea3
+pulzus-staging      Synced   Healthy       c5124d31f9534cd7a500a32a8dcd9833ba88cea3
+image: ghcr.io/kodanix/pulzus@sha256:cb17100c7796f52178ddcbda3eb77a97df35fa32ff7484e242c4b70941067eda
+image: ghcr.io/kodanix/pulzus:dev

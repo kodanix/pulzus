@@ -28,7 +28,24 @@ One container image, three roles selected by command: `api`, `worker`, and the d
 | PostgreSQL as a StatefulSet in the chart | Free, local, reproducible; good enough for a lab. A managed database would be the production choice. | Managed cloud database (paid, against course guidance). |
 | Debian security updates applied at build time | The first scan of `python:3.12-slim` found 7 fixable HIGH/CRITICAL OS findings (OpenSSL, zstd). | Wait for a new upstream base image. |
 
-## Guesses and open points (draft)
+## Configuration management: why no Ansible
+
+The course names Ansible for configuration management. This project has no mutable hosts to
+configure: every runtime component is an immutable container image, the only host
+requirement is Docker, and the cluster is created from scratch by OpenTofu each time. The
+capabilities Ansible would provide are covered as follows:
+
+| Capability | How it is met here | Evidence |
+|---|---|---|
+| Declarative desired configuration | Helm values per environment in Git | `deploy/envs/*/values.yaml` |
+| Idempotent application | `tofu plan` after `apply` reports no changes; Argo CD sync is idempotent | [gitops run](../evidence/ci/gitops-run.txt) |
+| Drift detection and correction | Argo CD self-heal reverts manual changes | `./pulzus.sh k8s drift` |
+| Secrets distribution | OpenTofu generates per-environment secrets in the cluster | `infra/main.tf` |
+
+Adding Ansible would introduce a third tool without a responsibility of its own. It would be
+the right choice if Pulzus ran on long-lived VMs (packages, users, systemd units).
+
+## Guesses and open points
 
 - Image versions for Prometheus, Grafana, Trivy and Syft were chosen to exist, not checked as the
   latest; confirm before the final evidence run.

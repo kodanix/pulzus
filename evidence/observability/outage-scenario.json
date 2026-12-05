@@ -1,0 +1,213 @@
+{
+  "monitor_id": 2,
+  "samples": [
+    {
+      "phase": "baseline",
+      "time": "2026-12-05T22:31:04Z",
+      "sli": {
+        "api_availability": [
+          {
+            "labels": {
+              "__name__": "pulzus:api_availability:ratio_rate5m"
+            },
+            "value": 1.0
+          }
+        ],
+        "api_latency_good": [
+          {
+            "labels": {
+              "__name__": "pulzus:api_latency_good:ratio_rate5m"
+            },
+            "value": 1.0
+          }
+        ],
+        "worker_staleness_s": [
+          {
+            "labels": {
+              "__name__": "pulzus:worker_staleness_seconds",
+              "instance": "worker:9100",
+              "job": "worker"
+            },
+            "value": 2.522531032562256
+          }
+        ],
+        "check_failure_ratio": [
+          {
+            "labels": {
+              "__name__": "pulzus:check_failure:ratio_rate5m"
+            },
+            "value": 0.0
+          }
+        ],
+        "open_incidents": [
+          {
+            "labels": {
+              "__name__": "pulzus_open_incidents",
+              "instance": "worker:9100",
+              "job": "worker"
+            },
+            "value": 0.0
+          }
+        ],
+        "checks_total": [
+          {
+            "labels": {
+              "result": "ok"
+            },
+            "value": 14.0
+          }
+        ]
+      },
+      "alerts": []
+    },
+    {
+      "phase": "target outage (60 s)",
+      "time": "2026-12-05T22:32:05Z",
+      "sli": {
+        "api_availability": [
+          {
+            "labels": {
+              "__name__": "pulzus:api_availability:ratio_rate5m"
+            },
+            "value": 1.0
+          }
+        ],
+        "api_latency_good": [
+          {
+            "labels": {
+              "__name__": "pulzus:api_latency_good:ratio_rate5m"
+            },
+            "value": 1.0
+          }
+        ],
+        "worker_staleness_s": [
+          {
+            "labels": {
+              "__name__": "pulzus:worker_staleness_seconds",
+              "instance": "worker:9100",
+              "job": "worker"
+            },
+            "value": 2.3102927207946777
+          }
+        ],
+        "check_failure_ratio": [
+          {
+            "labels": {
+              "__name__": "pulzus:check_failure:ratio_rate5m"
+            },
+            "value": 0.6550213919239335
+          }
+        ],
+        "open_incidents": [
+          {
+            "labels": {
+              "__name__": "pulzus_open_incidents",
+              "instance": "worker:9100",
+              "job": "worker"
+            },
+            "value": 1.0
+          }
+        ],
+        "checks_total": [
+          {
+            "labels": {
+              "result": "ok"
+            },
+            "value": 16.0
+          },
+          {
+            "labels": {
+              "result": "fail"
+            },
+            "value": 29.0
+          }
+        ]
+      },
+      "alerts": []
+    },
+    {
+      "phase": "after recovery",
+      "time": "2026-12-05T22:32:35Z",
+      "sli": {
+        "api_availability": [
+          {
+            "labels": {
+              "__name__": "pulzus:api_availability:ratio_rate5m"
+            },
+            "value": 1.0
+          }
+        ],
+        "api_latency_good": [
+          {
+            "labels": {
+              "__name__": "pulzus:api_latency_good:ratio_rate5m"
+            },
+            "value": 1.0
+          }
+        ],
+        "worker_staleness_s": [
+          {
+            "labels": {
+              "__name__": "pulzus:worker_staleness_seconds",
+              "instance": "worker:9100",
+              "job": "worker"
+            },
+            "value": 2.2156500816345215
+          }
+        ],
+        "check_failure_ratio": [
+          {
+            "labels": {
+              "__name__": "pulzus:check_failure:ratio_rate5m"
+            },
+            "value": 0.520418930282187
+          }
+        ],
+        "open_incidents": [
+          {
+            "labels": {
+              "__name__": "pulzus_open_incidents",
+              "instance": "worker:9100",
+              "job": "worker"
+            },
+            "value": 0.0
+          }
+        ],
+        "checks_total": [
+          {
+            "labels": {
+              "result": "ok"
+            },
+            "value": 29.0
+          },
+          {
+            "labels": {
+              "result": "fail"
+            },
+            "value": 31.0
+          }
+        ]
+      },
+      "alerts": []
+    }
+  ],
+  "incidents": [
+    {
+      "id": 1,
+      "monitor_id": 2,
+      "opened_at": "2026-12-05T22:31:09.140885+00:00",
+      "resolved_at": "2026-12-05T22:32:05.342933+00:00",
+      "cause": "HTTP 503"
+    }
+  ],
+  "monitor": {
+    "id": 2,
+    "name": "observe-demo",
+    "url": "http://target:8080/",
+    "interval_s": 2,
+    "status": "up",
+    "consecutive_failures": 0,
+    "total_checks": 60,
+    "uptime_24h": 50.0
+  }
+}

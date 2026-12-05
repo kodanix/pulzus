@@ -1,9 +1,23 @@
-# AI-assisted workflow (draft)
+# AI-assisted workflow
 
-To be completed with concrete, verified examples. Entries so far:
+An AI coding assistant drafted parts of the code, configuration and documentation. Every
+suggestion below was accepted or rejected on the basis of a concrete check, not on trust.
+No real credentials were shared with the assistant; the repository contains none.
 
-| Suggestion | Decision | Check that decided it |
-|---|---|---|
-| Use `aquasecurity/trivy-action` for scanning | Rejected | Advisory CVE-2026-33634: action tags before 0.35.0 were compromised; switched to a pinned Trivy container image |
-| Compose secret file with mode 0600 | Rejected | Containers run as non-root (uid 10001, postgres uid 70) and failed with `PermissionError`; file is 0644 inside a 0700 `.local/` directory |
-| `apt-get upgrade` fixes the scan findings | Accepted, not yet verified | Must re-run the Trivy gate on a machine with Debian mirror access |
+| # | Suggestion | Decision | Check that decided it |
+|---|---|---|---|
+| 1 | Use `aquasecurity/trivy-action` in CI | Rejected | Advisory CVE-2026-33634: action tags before 0.35.0 were hijacked in a supply-chain attack. Trivy and Syft now run as pinned container images, the same command locally and in CI. |
+| 2 | Compose file secret with mode 0600 | Rejected | The API container (uid 10001) failed at start with `PermissionError: /run/secrets/db_password`. File secrets are bind mounts, so the file is 0644 inside a 0700 `.local/` directory. |
+| 3 | `apt-get upgrade` in the Dockerfile fixes the 7 fixable HIGH/CRITICAL OS findings | Accepted after verification | The CI scan gate (`--exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL`) passed on the rebuilt image, run 47575769262. |
+| 4 | OpenTofu provider constraints `~> x.y` | Changed | `tofu init` in CI resolved kind 0.13.0, kubernetes 2.38.0, helm 3.3.0, random 3.9.1; pinned to these exact validated versions. |
+| 5 | Liveness probe on `/readyz` (database check) | Rejected | Would restart healthy API pods during a database outage. The recovery drill shows `/healthz` stays 200 while `/readyz` and data endpoints return 503, and the service recovers without restarts. |
+| 6 | The workflow token can open the production release PR | Rejected by the platform | `GitHub Actions is not permitted to create or approve pull requests`. The workflow now prints the compare link and the required repository setting instead of failing silently. |
+| 7 | Check incident threshold logic only through end-to-end tests | Rejected | Moved the rule into a pure function (`incidents.decide`) with unit tests for the threshold, repeated failures and recovery; the e2e flow confirms the wiring. |
+| 8 | Readiness keeps a broken release from taking traffic | Accepted after verification | `helm-rollback-drill`: pods with a missing image stayed `ErrImageNeverPull`, `/readyz` kept answering from the old pods, rollback restored revision 1. |
+
+## How the assistant was used
+
+- Drafting: application skeleton, Helm templates, workflows, documentation structure.
+- Not delegated: the choice of project, accepting each change, and anything involving
+  credentials or repository settings (visibility, package visibility).
+- Every claim in `evidence/` comes from a command in this repository or a public CI log.

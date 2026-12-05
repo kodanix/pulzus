@@ -1,0 +1,14 @@
+# Excerpt: ci workflow, k8s job, run 47575769262 (commit 1e2cc24, 2026-12-05)
+# Full log: https://github.com/kodanix/pulzus/actions/runs/47575769262/job/145849047829
+
+STATUS: deployed
+REVISION: 1
+3 passed in 9.84s
+level=WARN msg="upgrade failed" name=pulzus error="resource Deployment/staging/pulzus-api not ready. status: InProgress, message: Pending termination: 1\nresource Deployment/staging/pulzus-target not ready. status: InPro
+pulzus-api-568dd9f9b4-jg7lt      0/1     ErrImageNeverPull   0          61s
+pulzus-target-6d898696b8-xjv82   0/1     ErrImageNeverPull   0          61s
+pulzus-worker-78948f49bd-l5972   0/1     ErrImageNeverPull   0          60s
+{"status":"ready"} <- old replicas kept serving during the failed rollout
+Rollback was a success! Happy Helming!
+REVISION	UPDATED                 	STATUS    	CHART       	APP VERSION	DESCRIPTION                                                                                                                   
+{"status":"ready"} <- serving after rollback

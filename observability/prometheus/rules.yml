@@ -31,3 +31,7 @@ groups:
         for: 1m
         labels: { severity: page }
         annotations: { summary: "Checks are not running; monitor data is stale" }
+      - alert: PulzusMonitoredEndpointDown
+        expr: pulzus_open_incidents > 0
+        labels: { severity: ticket }
+        annotations: { summary: "A monitored endpoint has an open incident" }

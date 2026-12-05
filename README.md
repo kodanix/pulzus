@@ -7,9 +7,9 @@ interval, stores every result in PostgreSQL, opens an incident after repeated fa
 resolves it automatically when the endpoint recovers. The API exposes history, 24 h uptime and
 incidents; Prometheus and Grafana show SLIs against stated SLOs.
 
-> **Draft status (2026-12-05):** the local environment, tests and metrics are verified.
-> The Helm chart renders and validates for both environments. The CI, kind, OpenTofu and
-> Argo CD parts are written but have not run yet; see [docs/PLAN.md](docs/PLAN.md).
+> **Status (2026-12-05):** all workflows are green, including the OpenTofu + Argo CD
+> reproduction. Evidence: [evidence/README.md](evidence/README.md). Remaining work:
+> [docs/PLAN.md](docs/PLAN.md).
 
 ## Requirements
 
@@ -23,7 +23,9 @@ The first run needs internet access to pull pinned images and Python packages.
 ./pulzus.sh up        # builds the image, generates a local DB password, starts db/api/worker/target
 ./pulzus.sh e2e       # automated user flows 1–3 against the running stack
 ./pulzus.sh drill     # recovery flow 4: stops and restarts PostgreSQL, checks degradation and recovery
+./pulzus.sh restore-drill  # backup, simulated data loss, restore, verify
 ./pulzus.sh obs       # adds Prometheus + Grafana (http://127.0.0.1:3000, dashboard "Pulzus – SLI/SLO")
+./pulzus.sh observe   # outage scenario; writes SLIs, alerts and logs to evidence/observability/
 ./pulzus.sh clean     # removes containers, volumes and the generated .local/ directory
 ```
 
@@ -68,6 +70,9 @@ Release flow: a green build on `main` pushes `ghcr.io/kodanix/pulzus` by digest,
 attaches the SBOM, and commits that digest to `deploy/envs/staging/values.yaml`. Argo CD
 syncs staging. The `promote-production` workflow opens a PR that copies the staging digest to
 production; merging it is the release, reverting it is the rollback.
+
+Opening the production release PR from the workflow requires *Settings → Actions → General →
+Allow GitHub Actions to create and approve pull requests*.
 
 ## Backup and restore
 

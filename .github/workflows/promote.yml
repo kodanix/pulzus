@@ -34,4 +34,5 @@ jobs:
         run: |
           gh pr create --base main --head "${{ steps.copy.outputs.branch }}" \
             --title "Release pulzus@${{ steps.copy.outputs.digest }} to production" \
-            --body "Promotes the digest verified in staging. Rollback: revert this PR."
+            --body "Promotes the digest verified in staging. Rollback: revert this PR." \
+          || { echo "::error::Could not open the PR. Enable Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open it by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...${{ steps.copy.outputs.branch }}"; exit 1; }

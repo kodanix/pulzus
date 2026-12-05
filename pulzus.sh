@@ -30,6 +30,25 @@ case "${1:-help}" in
     $DC --profile test run --rm --build -e PHASE=down e2e pytest -q -p no:cacheprovider tests/e2e/test_recovery.py || { $DC start db; exit 1; }
     $DC start db
     $DC --profile test run --rm -e PHASE=up e2e pytest -q -p no:cacheprovider tests/e2e/test_recovery.py ;;
+  observe)
+    # Runs the outage scenario with Prometheus and stores SLIs, alerts and logs as evidence.
+    ensure_secret
+    $DC --profile observability up -d --build --wait
+    mkdir -p evidence/observability
+    $DC --profile test build -q e2e
+    $DC --profile test run --rm -T e2e python tests/scenario/outage.py > evidence/observability/outage-scenario.json
+    $DC logs --no-color --no-log-prefix --since 3m worker | grep -E '"incident (opened|resolved)"' > evidence/observability/worker-incident-logs.txt || true
+    echo "evidence/observability/ written" ;;
+  restore-drill)
+    # Backup -> simulated data loss -> restore -> verify, all automated.
+    ensure_secret
+    $DC up -d --build --wait db api worker target
+    T="$DC --profile test run --rm --build"
+    $T -e PHASE=seed e2e pytest -q -p no:cacheprovider tests/e2e/test_restore.py
+    f=$("$0" backup); echo "backup: $f ($(wc -c < "$f") bytes)"
+    $T -e PHASE=lose e2e pytest -q -p no:cacheprovider tests/e2e/test_restore.py
+    "$0" restore "$f"
+    $T -e PHASE=verify e2e pytest -q -p no:cacheprovider tests/e2e/test_restore.py ;;
   backup)    ensure_secret; mkdir -p .local/backups
              f=".local/backups/pulzus-$(date -u +%Y%m%dT%H%M%SZ).dump"
              $DC exec -T db pg_dump -U pulzus -d pulzus -Fc > "$f"; echo "$f" ;;
@@ -45,5 +64,5 @@ case "${1:-help}" in
   logs)      $DC logs -f "${2:-api}" ;;
   down)      $DC --profile observability --profile test down ;;
   clean)     $DC --profile observability --profile test down -v --remove-orphans; rm -rf .local ;;
-  *)         echo "usage: $0 {up|obs|unit|e2e|drill|k8s CMD|backup|restore FILE|logs [svc]|down|clean}" ;;
+  *)         echo "usage: $0 {up|obs|observe|unit|e2e|drill|restore-drill|k8s CMD|backup|restore FILE|logs [svc]|down|clean}" ;;
 esac

@@ -25,6 +25,8 @@ jobs:
         run: ./pulzus.sh e2e
       - name: Recovery drill (database outage)
         run: ./pulzus.sh drill
+      - name: Restore drill (backup, simulated data loss, restore, verify)
+        run: ./pulzus.sh restore-drill
       - name: Collect service logs
         if: always()
         run: mkdir -p out && docker compose logs --no-color > out/compose.log
@@ -85,6 +87,7 @@ jobs:
           mkdir -p out
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$SYFT_IMAGE" \
             "$IMAGE:sha-${GITHUB_SHA::12}" -o spdx-json > out/sbom.spdx.json
+          jq '{spdxVersion, name, packages: (.packages | length)}' out/sbom.spdx.json
       - name: Vulnerability scan (fail on fixable HIGH/CRITICAL)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/out:/out" "$TRIVY_IMAGE" \
@@ -112,6 +115,17 @@ jobs:
         run: |
           cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"
           cosign attest --yes --type spdxjson --predicate out/sbom.spdx.json "$IMAGE@${{ steps.push.outputs.digest }}"
+      - name: Verify signature and SBOM attestation (what a consumer would check)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          ID='^https://github.com/${{ github.repository }}/\.github/workflows/ci\.yml@refs/heads/main$'
+          ISSUER=https://token.actions.githubusercontent.com
+          cosign verify "$IMAGE@${{ steps.push.outputs.digest }}" \
+            --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$ISSUER" > /dev/null
+          echo "signature verified for $IMAGE@${{ steps.push.outputs.digest }}"
+          cosign verify-attestation --type spdxjson "$IMAGE@${{ steps.push.outputs.digest }}" \
+            --certificate-identity-regexp "$ID" --certificate-oidc-issuer "$ISSUER" \
+            | jq -r '.payload' | base64 -d | jq '{predicateType, packages: (.predicate.packages | length)}'
     outputs:
       digest: ${{ steps.push.outputs.digest }}
 

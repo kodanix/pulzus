@@ -1,0 +1,21 @@
+# Excerpt: ci workflow, test/image/promote-staging jobs, run 47575769262 (commit 1e2cc24)
+# Full log: https://github.com/kodanix/pulzus/actions/runs/47575769262
+
+## test
+11 passed in 0.35s
+3 passed, 2 skipped in 10.11s
+1 passed, 1 skipped in 0.12s
+1 passed, 1 skipped in 0.73s
+
+## image
+2026-12-05T22:20:12Z	INFO	Detected OS	family="debian" version="13.8"
+2026-12-05T22:20:28Z	INFO	Detected OS	family="debian" version="13.8"
+sha-1e2cc241bc0c: digest: sha256:cb17100c7796f52178ddcbda3eb77a97df35fa32ff7484e242c4b70941067eda size: 2411
+tlog entry created with index: 4274140406
+Pushing signature to: ghcr.io/kodanix/pulzus
+tlog entry created with index: 4274140531
+
+## promote-staging
+git commit -am "deploy(staging): pulzus@${DIGEST:7:12} from ${GITHUB_SHA::12} [skip ci]"
+[main c5124d3] deploy(staging): pulzus@cb17100c7796 from 1e2cc241bc0c [skip ci]
+   1e2cc24..c5124d3  main -> main

@@ -1,0 +1,2 @@
+{"ts": "2026-12-05T22:31:09Z", "level": "info", "logger": "pulzus.worker", "msg": "incident opened", "monitor_id": 2, "cause": "HTTP 503"}
+{"ts": "2026-12-05T22:32:05Z", "level": "info", "logger": "pulzus.worker", "msg": "incident resolved", "monitor_id": 2}
