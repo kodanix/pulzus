@@ -33,7 +33,7 @@ jobs:
       - name: Collect service logs
         if: always()
         run: mkdir -p out && docker compose logs --no-color > out/compose.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         continue-on-error: true   # account-wide artifact quota must not fail the build
         with: { name: test-logs, path: out/, retention-days: 5 }
@@ -69,7 +69,7 @@ jobs:
           mkdir -p out
           docker run --rm --network host -v "$PWD:$PWD" -w "$PWD" pulzus-toolbox:1 sh -c \
             'export KUBECONFIG=$PWD/.local/kubeconfig; kubectl get all,events -n staging' > out/k8s-state.txt 2>&1 || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         continue-on-error: true   # account-wide artifact quota must not fail the build
         with: { name: k8s-state, path: out/, retention-days: 5 }
@@ -99,7 +99,7 @@ jobs:
             image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$IMAGE:sha-${GITHUB_SHA::12}"
       - name: Secret scan of the repository
         run: docker run --rm -v "$PWD:/src" "$TRIVY_IMAGE" fs --scanners secret --exit-code 1 /src
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         continue-on-error: true   # account-wide artifact quota must not fail the build
         with: { name: supply-chain, path: out/, retention-days: 5 }
