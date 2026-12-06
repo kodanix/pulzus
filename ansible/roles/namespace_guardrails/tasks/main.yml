@@ -1,0 +1,13 @@
+- name: Resource quota per environment (a runaway release cannot starve the other one)
+  kubernetes.core.k8s:
+    state: present
+    definition: "{{ lookup('template', 'resourcequota.yaml.j2') | from_yaml }}"
+  loop: "{{ environments | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }
+
+- name: Default container requests and limits per environment
+  kubernetes.core.k8s:
+    state: present
+    definition: "{{ lookup('template', 'limitrange.yaml.j2') | from_yaml }}"
+  loop: "{{ environments | dict2items }}"
+  loop_control: { label: "{{ item.key }}" }

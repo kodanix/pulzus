@@ -14,6 +14,9 @@ No real credentials were shared with the assistant; the repository contains none
 | 6 | The workflow token can open the production release PR | Rejected by the platform | `GitHub Actions is not permitted to create or approve pull requests`. The workflow now prints the compare link and the required repository setting instead of failing silently. |
 | 7 | Check incident threshold logic only through end-to-end tests | Rejected | Moved the rule into a pure function (`incidents.decide`) with unit tests for the threshold, repeated failures and recovery; the e2e flow confirms the wiring. |
 | 8 | Readiness keeps a broken release from taking traffic | Accepted after verification | `helm-rollback-drill`: pods with a missing image stayed `ErrImageNeverPull`, `/readyz` kept answering from the old pods, rollback restored revision 1. |
+| 9 | Skip Ansible and document the alternative | Reversed | The course syllabus names Ansible. Gave it a responsibility no other layer owns (namespace guardrails, Argo CD apps) and added a `changed=0` second-run check to the gitops workflow. |
+| 10 | Single 5-minute availability alert | Replaced | The database-outage drill showed it kept firing for minutes after recovery. Replaced by multi-window burn-rate alerts; `promtool test rules` proves they fire on a 10-minute outage and stay quiet on a 2-minute blip. |
+| 11 | Accept the Dependabot base-image bump to python:3.15-slim | Rejected (by the CI gate) | PR #3 failed the Trivy gate (fixable HIGH/CRITICAL findings); closed. |
 
 ## How the assistant was used
 

@@ -1,0 +1,5 @@
+# The managed system is the Kubernetes API, reached from the toolbox; no SSH hosts.
+all:
+  hosts:
+    localhost:
+      ansible_connection: local

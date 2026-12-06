@@ -3,7 +3,10 @@
 FROM docker:27.5.1-cli
 ARG TARGETARCH
 ARG KIND=v0.33.0 KUBECTL=v1.34.1 HELM=v4.3.0 TOFU=1.12.6 KUBECONFORM=v0.7.0
-RUN apk add --no-cache bash curl git python3 py3-yaml ca-certificates \
+# ansible 15.1.0 = ansible-core 2.22.1 + kubernetes.core 6.6.0; kubernetes is its Python client.
+ARG ANSIBLE=15.1.0 K8S_CLIENT=37.0.3
+RUN apk add --no-cache bash curl git python3 py3-pip py3-yaml ca-certificates \
+ && pip install --no-cache-dir --break-system-packages "ansible==${ANSIBLE}" "kubernetes==${K8S_CLIENT}" \
  && case "$TARGETARCH" in amd64|arm64) ;; *) echo "unsupported arch" >&2; exit 2;; esac \
  && cd /tmp \
  && curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND}/kind-linux-${TARGETARCH}" \

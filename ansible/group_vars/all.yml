@@ -1,0 +1,14 @@
+# Single source of truth for the environments Ansible configures. OpenTofu creates the
+# namespaces; Ansible owns what runs inside them before the application arrives.
+repo_url: https://github.com/kodanix/pulzus.git
+target_revision: main
+
+environments:
+  staging:
+    quota: { requests_cpu: "1", requests_memory: 1Gi, limits_cpu: "4", limits_memory: 4Gi, pods: "15", pvcs: "2" }
+  production:
+    quota: { requests_cpu: "2", requests_memory: 2Gi, limits_cpu: "8", limits_memory: 8Gi, pods: "20", pvcs: "2" }
+
+container_defaults:
+  request: { cpu: 50m, memory: 64Mi }
+  limit: { cpu: 500m, memory: 256Mi }

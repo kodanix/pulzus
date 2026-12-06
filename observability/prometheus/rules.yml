@@ -1,31 +1,59 @@
-# SLIs and SLOs. Window shortened to 5m for the local lab; production would use 30d.
+# SLIs, SLOs and multi-window burn-rate alerts (Google SRE workbook, chapter 5).
+# Availability SLO 99 % over 30 days: error budget 1 %. Health and metrics endpoints are
+# excluded from the SLIs because they do not represent user traffic.
 groups:
   - name: pulzus-sli
     rules:
-      # SLI 1, API availability: share of requests not answered with 5xx. SLO 99%.
-      - record: pulzus:api_availability:ratio_rate5m
+      - record: pulzus:api_errors:ratio_rate5m
         expr: |
-          1 - (sum(rate(pulzus_http_requests_total{code=~"5.."}[5m])) or vector(0))
-              / clamp_min(sum(rate(pulzus_http_requests_total[5m])), 1e-9)
-      # SLI 2, API latency: share of requests faster than 250 ms. SLO 95%.
+          (sum(rate(pulzus_http_requests_total{code=~"5..",route!~"/healthz|/readyz"}[5m])) or vector(0))
+            / clamp_min(sum(rate(pulzus_http_requests_total{route!~"/healthz|/readyz"}[5m])), 1e-9)
+      - record: pulzus:api_errors:ratio_rate30m
+        expr: |
+          (sum(rate(pulzus_http_requests_total{code=~"5..",route!~"/healthz|/readyz"}[30m])) or vector(0))
+            / clamp_min(sum(rate(pulzus_http_requests_total{route!~"/healthz|/readyz"}[30m])), 1e-9)
+      - record: pulzus:api_errors:ratio_rate1h
+        expr: |
+          (sum(rate(pulzus_http_requests_total{code=~"5..",route!~"/healthz|/readyz"}[1h])) or vector(0))
+            / clamp_min(sum(rate(pulzus_http_requests_total{route!~"/healthz|/readyz"}[1h])), 1e-9)
+      - record: pulzus:api_errors:ratio_rate6h
+        expr: |
+          (sum(rate(pulzus_http_requests_total{code=~"5..",route!~"/healthz|/readyz"}[6h])) or vector(0))
+            / clamp_min(sum(rate(pulzus_http_requests_total{route!~"/healthz|/readyz"}[6h])), 1e-9)
+      # SLI 1, API availability (SLO 99 %), shown on the dashboard.
+      - record: pulzus:api_availability:ratio_rate5m
+        expr: 1 - pulzus:api_errors:ratio_rate5m
+      # SLI 2, API latency: share of requests faster than 250 ms (SLO 95 %).
       - record: pulzus:api_latency_good:ratio_rate5m
         expr: |
-          sum(rate(pulzus_http_request_duration_seconds_bucket{le="0.25"}[5m]))
-            / clamp_min(sum(rate(pulzus_http_request_duration_seconds_count[5m])), 1e-9)
-      # SLI 3, check freshness: seconds since the worker last finished a loop. SLO < 30 s.
+          sum(rate(pulzus_http_request_duration_seconds_bucket{le="0.25",route!~"/healthz|/readyz"}[5m]))
+            / clamp_min(sum(rate(pulzus_http_request_duration_seconds_count{route!~"/healthz|/readyz"}[5m])), 1e-9)
+      # SLI 3, check freshness: seconds since the worker last finished a loop (SLO < 30 s).
       - record: pulzus:worker_staleness_seconds
         expr: time() - pulzus_worker_last_cycle_timestamp_seconds
       - record: pulzus:check_failure:ratio_rate5m
         expr: |
           (sum(rate(pulzus_checks_total{result="fail"}[5m])) or vector(0))
             / clamp_min(sum(rate(pulzus_checks_total[5m])), 1e-9)
+
   - name: pulzus-alerts
     rules:
+      # Fast burn: 2 % of the 30-day budget in 1 hour (burn rate 14.4). Page.
+      - alert: PulzusErrorBudgetFastBurn
+        expr: pulzus:api_errors:ratio_rate1h > (14.4 * 0.01) and pulzus:api_errors:ratio_rate5m > (14.4 * 0.01)
+        labels: { severity: page }
+        annotations: { summary: "API burning error budget 14x too fast (1h and 5m windows)" }
+      # Slow burn: 5 % of the budget in 6 hours (burn rate 6). Ticket.
+      - alert: PulzusErrorBudgetSlowBurn
+        expr: pulzus:api_errors:ratio_rate6h > (6 * 0.01) and pulzus:api_errors:ratio_rate30m > (6 * 0.01)
+        labels: { severity: ticket }
+        annotations: { summary: "API burning error budget 6x too fast (6h and 30m windows)" }
+      # Short-window signal kept for the lab: reacts within minutes, used in the outage drills.
       - alert: PulzusApiAvailabilityBelowSLO
         expr: pulzus:api_availability:ratio_rate5m < 0.99
         for: 2m
-        labels: { severity: page }
-        annotations: { summary: "API availability below 99% SLO" }
+        labels: { severity: ticket }
+        annotations: { summary: "API availability below 99 % over the last 5 minutes" }
       - alert: PulzusWorkerStalled
         expr: pulzus:worker_staleness_seconds > 30
         for: 1m

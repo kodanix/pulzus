@@ -28,8 +28,8 @@ case "${1:-help}" in
     log "OpenTofu apply"
     tofu -chdir=infra init -input=false
     tofu -chdir=infra apply -input=false -auto-approve
-    log "Argo CD project and applications (desired state lives in Git)"
-    kubectl apply -f deploy/argocd/project.yaml -f deploy/argocd/applications.yaml
+    log "Ansible: namespace guardrails, Argo CD project and applications"
+    "$0" configure
     for env in staging production; do
       if ! grep -q '^  digest: "sha256:' "deploy/envs/$env/values.yaml"; then
         echo "$env: no released digest in Git yet, not waiting for it"; continue
@@ -38,6 +38,14 @@ case "${1:-help}" in
       kubectl -n argocd wait "application/pulzus-$env" --for=jsonpath='{.status.health.status}'=Healthy --timeout=600s
     done
     "$0" status ;;
+
+  configure)  # configuration layer (Ansible), see ansible/site.yml
+    ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook ansible/site.yml ;;
+
+  configure-check)  # idempotency: an immediate second run must change nothing
+    out=$(ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook ansible/site.yml)
+    echo "$out" | tail -4
+    echo "$out" | grep -Eq 'changed=0 +unreachable=0 +failed=0' && echo "IDEMPOTENT: ansible changed=0" ;;
 
   plan)  # idempotency check: a second plan right after apply must report no changes
     tofu -chdir=infra init -input=false >/dev/null
@@ -92,5 +100,5 @@ case "${1:-help}" in
   down)
     tofu -chdir=infra destroy -input=false -auto-approve || kind delete cluster --name "$CLUSTER" ;;
 
-  *) echo "usage: pulzus.sh k8s {up|plan|status|e2e [env]|drift|smoke|helm-rollback-drill|down}" ;;
+  *) echo "usage: pulzus.sh k8s {up|configure|configure-check|plan|status|e2e [env]|drift|smoke|helm-rollback-drill|down}" ;;
 esac

@@ -16,12 +16,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main }   # the desired state Argo CD will read
-      - name: OpenTofu apply (kind, namespaces, secrets, Argo CD) and Argo CD sync from Git
-        run: ./pulzus.sh k8s up 2>&1 | tee up.log
+      - name: OpenTofu apply, Ansible configuration, Argo CD sync from Git
+        run: ./pulzus.sh k8s up
       - name: Second OpenTofu plan must show no changes
         run: ./pulzus.sh k8s plan 2>&1 | tail -20
+      - name: Second Ansible run must report changed=0
+        run: ./pulzus.sh k8s configure-check
       - name: User flows against staging (deployed by Argo CD)
         run: ./pulzus.sh k8s e2e staging
       - name: Drift is corrected by Argo CD self-heal

@@ -1,0 +1,13 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pulzus
+  namespace: argocd
+spec:
+  description: Pulzus environments; only this repository, only its namespaces
+  sourceRepos: [{{ repo_url }}]
+  destinations:
+{% for env in environments %}
+    - { server: https://kubernetes.default.svc, namespace: {{ env }} }
+{% endfor %}
+  clusterResourceWhitelist: []

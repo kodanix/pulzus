@@ -58,7 +58,10 @@ curl -s localhost:8080/incidents?open_only=true
 
 ```sh
 ./pulzus.sh k8s up        # OpenTofu: kind cluster, staging/production namespaces, DB secrets, Argo CD;
+                          # Ansible: quotas, limit ranges, Argo CD project and applications;
                           # then Argo CD deploys both environments from deploy/envs/* in Git
+./pulzus.sh k8s configure-check  # second Ansible run must report changed=0
+./pulzus.sh k8s plan      # second OpenTofu plan must report no changes
 ./pulzus.sh k8s status    # Argo CD sync/health, revision and running image per environment
 ./pulzus.sh k8s e2e       # the same user-flow tests, against staging
 ./pulzus.sh k8s drift     # scale by hand and watch Argo CD restore the Git state
@@ -66,7 +69,7 @@ curl -s localhost:8080/incidents?open_only=true
 ```
 
 The `gitops` workflow runs exactly these steps on a clean GitHub runner after every green
-`ci` run on `main`, plus a second `tofu plan` that must report no changes.
+`ci` run on `main`, plus the two idempotency checks.
 
 Release flow: a green build on `main` pushes `ghcr.io/kodanix/pulzus` by digest, signs it,
 attaches the SBOM, and commits that digest to `deploy/envs/staging/values.yaml`. Argo CD
@@ -92,10 +95,10 @@ Allow GitHub Actions to create and approve pull requests* (enabled for this repo
 | `compose.yaml`, `pulzus.sh` | Local environment and single entry point |
 | `deploy/chart/pulzus/` | Helm chart: api, worker, PostgreSQL StatefulSet, NetworkPolicy, demo target |
 | `deploy/envs/{staging,production}/` | Desired state per environment (Git is the source of truth) |
-| `deploy/argocd/` | Argo CD AppProject and Applications |
 | `infra/` | OpenTofu: kind cluster, namespaces, per-environment DB secrets, Argo CD |
-| `tooling/` | Pinned, checksum-verified toolbox image (kind, kubectl, helm, tofu, kubeconform) |
-| `observability/` | Prometheus scrape config, SLI recording rules and alerts, Grafana dashboard |
+| `ansible/` | Ansible: namespace guardrails, Argo CD AppProject and Applications (one per environment) |
+| `tooling/` | Pinned, checksum-verified toolbox image (kind, kubectl, helm, tofu, ansible, kubeconform) |
+| `observability/` | Prometheus scrape config, SLI recording rules, burn-rate alerts with unit tests, Grafana dashboard |
 | `.github/workflows/` | `ci.yml`: tests, manifests, kind deploy, image, SBOM, scans, sign, staging promotion; `promote.yml`: production release PR; `gitops.yml`: OpenTofu + Argo CD reproduction on a clean runner |
 | `docs/` | [Architecture and decisions](docs/ARCHITECTURE.md), [requirements coverage](docs/REQUIREMENTS.md), [postmortem](docs/POSTMORTEM.md), [AI usage](docs/AI.md) |
 | `evidence/` | CI excerpts, observability and reliability results |

@@ -1,0 +1,10 @@
+- name: Argo CD project limited to this repository and the environment namespaces
+  kubernetes.core.k8s:
+    state: present
+    definition: "{{ lookup('template', 'project.yaml.j2') | from_yaml }}"
+
+- name: One Argo CD Application per environment, reading deploy/envs/<env> from Git
+  kubernetes.core.k8s:
+    state: present
+    definition: "{{ lookup('template', 'application.yaml.j2') | from_yaml }}"
+  loop: "{{ environments.keys() | list }}"

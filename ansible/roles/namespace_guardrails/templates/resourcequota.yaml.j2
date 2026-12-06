@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: pulzus-quota
+  namespace: {{ item.key }}
+  labels: { app.kubernetes.io/managed-by: ansible }
+spec:
+  hard:
+    requests.cpu: "{{ item.value.quota.requests_cpu }}"
+    requests.memory: {{ item.value.quota.requests_memory }}
+    limits.cpu: "{{ item.value.quota.limits_cpu }}"
+    limits.memory: {{ item.value.quota.limits_memory }}
+    pods: "{{ item.value.quota.pods }}"
+    persistentvolumeclaims: "{{ item.value.quota.pvcs }}"

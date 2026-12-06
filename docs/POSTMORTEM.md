@@ -51,7 +51,7 @@ SLO 99 % availability over 30 days = 432 minutes of budget. This drill consumed 
 
 | Action | Type | Status |
 |---|---|---|
-| Replace the single-window alert with multi-window burn-rate alerts (e.g. 5 m and 1 h) so alerts resolve soon after recovery | Detection | Open |
-| Exclude `/healthz` and `/readyz` from the availability SLI | SLI accuracy | Open |
+| Replace the single-window alert with multi-window burn-rate alerts (e.g. 5 m and 1 h) so alerts resolve soon after recovery | Detection | Done: `PulzusErrorBudgetFastBurn` / `SlowBurn`, unit-tested with promtool |
+| Exclude `/healthz` and `/readyz` from the availability SLI | SLI accuracy | Done: tested in `rules_test.yml` |
 | Document the restore procedure and test it automatically | Recovery | Done: `restore-drill` in CI |
 | Managed or replicated PostgreSQL if this ran for real users | Resilience | Out of scope (lab) |

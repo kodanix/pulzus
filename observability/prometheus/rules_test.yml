@@ -1,0 +1,78 @@
+# Unit tests for the alert rules: `promtool test rules`, run in CI (manifests job).
+rule_files: [rules.yml]
+evaluation_interval: 1m
+
+tests:
+  # Total outage for 10 minutes after 50 minutes of clean traffic (60 requests/min):
+  # the 5m window crosses 14.4 % at once, the 1h window once errors exceed ~9 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'pulzus_http_requests_total{route="/monitors",code="200"}'
+        values: '0+60x50 3000x10'
+      - series: 'pulzus_http_requests_total{route="/monitors",code="503"}'
+        values: '0x50 60+60x10'
+      - series: 'pulzus_http_requests_total{route="/healthz",code="200"}'
+        values: '0+600x60'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: PulzusErrorBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: PulzusErrorBudgetFastBurn
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "API burning error budget 14x too fast (1h and 5m windows)" }
+      - eval_time: 54m
+        alertname: PulzusApiAvailabilityBelowSLO
+        exp_alerts:
+          - exp_labels: { severity: ticket }
+            exp_annotations: { summary: "API availability below 99 % over the last 5 minutes" }
+
+  # A 2-minute blip after 6 hours of clean traffic: the budget alerts stay quiet, because
+  # 2 minutes are only ~0.5 % of the monthly budget, and the 5m alert is still pending
+  # one minute into the blip.
+  - interval: 1m
+    input_series:
+      - series: 'pulzus_http_requests_total{route="/monitors",code="200"}'
+        values: '0+60x360 21600x2 21660+60x30'
+      - series: 'pulzus_http_requests_total{route="/monitors",code="503"}'
+        values: '0x360 60 120 120x30'
+    alert_rule_test:
+      - eval_time: 363m
+        alertname: PulzusErrorBudgetFastBurn
+        exp_alerts: []
+      - eval_time: 362m
+        alertname: PulzusApiAvailabilityBelowSLO
+        exp_alerts: []
+      - eval_time: 363m
+        alertname: PulzusErrorBudgetSlowBurn
+        exp_alerts: []
+
+  # Health-check traffic does not hide errors: 100 % errors on user routes while
+  # /healthz keeps succeeding must still read as 0 % availability.
+  - interval: 1m
+    input_series:
+      - series: 'pulzus_http_requests_total{route="/monitors",code="503"}'
+        values: '0+60x10'
+      - series: 'pulzus_http_requests_total{route="/healthz",code="200"}'
+        values: '0+600x10'
+    promql_expr_test:
+      - expr: pulzus:api_availability:ratio_rate5m
+        eval_time: 10m
+        exp_samples:
+          - labels: '{__name__="pulzus:api_availability:ratio_rate5m"}'
+            value: 0
+
+  - interval: 1m
+    input_series:
+      - series: 'pulzus_worker_last_cycle_timestamp_seconds'
+        values: '0 60 120 120x5'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PulzusWorkerStalled
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: PulzusWorkerStalled
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations: { summary: "Checks are not running; monitor data is stale" }

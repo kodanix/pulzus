@@ -28,22 +28,20 @@ One container image, three roles selected by command: `api`, `worker`, and the d
 | PostgreSQL as a StatefulSet in the chart | Free, local, reproducible; good enough for a lab. A managed database would be the production choice. | Managed cloud database (paid, against course guidance). |
 | Debian security updates applied at build time | The first scan of `python:3.12-slim` found 7 fixable HIGH/CRITICAL OS findings (OpenSSL, zstd). | Wait for a new upstream base image. |
 
-## Configuration management: why no Ansible
+## Infrastructure layers: OpenTofu, Ansible, Argo CD
 
-The course names Ansible for configuration management. This project has no mutable hosts to
-configure: every runtime component is an immutable container image, the only host
-requirement is Docker, and the cluster is created from scratch by OpenTofu each time. The
-capabilities Ansible would provide are covered as follows:
+| Layer | Tool | Owns | Why this tool |
+|---|---|---|---|
+| 1. Provisioning | OpenTofu (`infra/`) | kind cluster, namespaces, per-environment DB secrets, Argo CD installation | Resources with a lifecycle longer than any release; state and plan show exactly what will change |
+| 2. Configuration | Ansible (`ansible/`) | Guardrails inside each namespace (ResourceQuota, LimitRange), Argo CD AppProject and one Application per environment | Configuration of a running system from one variable file (`group_vars/all.yml`); modules are idempotent and report `changed` per object |
+| 3. Application delivery | Argo CD + Helm (`deploy/`) | Everything that changes per release | Pull-based GitOps with drift correction; CI never needs cluster credentials |
 
-| Capability | How it is met here | Evidence |
-|---|---|---|
-| Declarative desired configuration | Helm values per environment in Git | `deploy/envs/*/values.yaml` |
-| Idempotent application | `tofu plan` after `apply` reports no changes; Argo CD sync is idempotent | [gitops run](../evidence/ci/gitops-run.txt) |
-| Drift detection and correction | Argo CD self-heal reverts manual changes | `./pulzus.sh k8s drift` |
-| Secrets distribution | OpenTofu generates per-environment secrets in the cluster | `infra/main.tf` |
+Each object has exactly one owner, so the layers never fight over the same field.
+Idempotency is checked for both lower layers on every `gitops` run: a second `tofu plan`
+must report no changes and a second `ansible-playbook` run must report `changed=0`.
 
-Adding Ansible would introduce a third tool without a responsibility of its own. It would be
-the right choice if Pulzus ran on long-lived VMs (packages, users, systemd units).
+Ansible talks to the Kubernetes API (`kubernetes.core.k8s`) instead of SSH hosts because the
+lab has no mutable machines: every runtime component is an immutable container image.
 
 ## SLOs and error budget
 
@@ -53,5 +51,10 @@ the right choice if Pulzus ran on long-lived VMs (packages, users, systemd units
 | API latency: share of requests under 250 ms | 95 % | 5 % of requests may be slower |
 | Check freshness: seconds since the worker's last loop | < 30 s | alert after 1 minute above |
 
-Recording rules use 5-minute windows so the lab shows effects quickly. The
-[postmortem](POSTMORTEM.md) explains why multi-window burn-rate alerts are the next step.
+Paging uses multi-window burn-rate alerts (SRE workbook): **fast burn** when the 1 h and 5 m
+error ratios both exceed 14.4 × the budget rate (2 % of the monthly budget per hour), **slow
+burn** for 6 h and 30 m above 6 ×. The long window prevents paging on short blips, the short
+window lets the alert resolve soon after recovery, the problem found in the
+[postmortem](POSTMORTEM.md). Health and metrics endpoints are excluded from the SLIs. The
+rules are unit-tested with `promtool test rules` in CI
+([rules_test.yml](../observability/prometheus/rules_test.yml)).

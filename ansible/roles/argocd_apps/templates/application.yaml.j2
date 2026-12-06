@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pulzus-{{ item }}
+  namespace: argocd
+spec:
+  project: pulzus
+  source:
+    repoURL: {{ repo_url }}
+    targetRevision: {{ target_revision }}
+    path: deploy/chart/pulzus
+    helm:
+      releaseName: pulzus
+      valueFiles: [../../envs/{{ item }}/values.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ item }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions: [CreateNamespace=false]
