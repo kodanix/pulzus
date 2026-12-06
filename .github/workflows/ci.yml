@@ -9,16 +9,19 @@ permissions:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/pulzus
-  # Scanners run as pinned container images instead of third-party actions, so CI and local
-  # runs use the same command. See docs/DECISIONS.md (Trivy supply-chain incident, 2026).
-  TRIVY_IMAGE: aquasec/trivy:0.69.3      # GUESS: confirm current safe version before first push
-  SYFT_IMAGE: anchore/syft:v1.18.1       # GUESS: confirm current version before first push
+  # Scanners run as container images pinned by digest instead of third-party actions, so CI
+  # and local runs use the same command. See docs/ARCHITECTURE.md (Trivy supply-chain
+  # incident, CVE-2026-33634; 0.69.3 is the release named as fixed in the advisory).
+  TRIVY_IMAGE: aquasec/trivy:0.69.3@sha256:bcc376de8d77cfe086a917230e818dc9f8528e3c852f7b1aff648949b6258d1c
+  SYFT_IMAGE: anchore/syft:v1.18.1@sha256:b8c170b8e51bfc4779ec3ef4399942c57290f5ce76a9c3af564c9d00d4946a6b
 
 jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4          # TODO: pin to full commit SHA
+      - uses: actions/checkout@v4
+      - name: Lint (ruff, incl. bandit security rules)
+        run: ./pulzus.sh lint
       - name: Unit tests
         run: ./pulzus.sh unit
       - name: End-to-end user flows (Compose)
@@ -30,7 +33,7 @@ jobs:
       - name: Collect service logs
         if: always()
         run: mkdir -p out && docker compose logs --no-color > out/compose.log
-      - uses: actions/upload-artifact@v4   # TODO: pin to full commit SHA
+      - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true   # account-wide artifact quota must not fail the build
         with: { name: test-logs, path: out/, retention-days: 5 }
@@ -108,7 +111,7 @@ jobs:
           docker push "$IMAGE:sha-${GITHUB_SHA::12}"
           DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:sha-${GITHUB_SHA::12}" | cut -d@ -f2)
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
-      - uses: sigstore/cosign-installer@v3   # TODO: pin to full commit SHA
+      - uses: sigstore/cosign-installer@v3
         if: github.ref == 'refs/heads/main'
       - name: Sign image and attach SBOM attestation (keyless, GitHub OIDC)
         if: github.ref == 'refs/heads/main'

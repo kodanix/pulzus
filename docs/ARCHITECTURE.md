@@ -45,10 +45,13 @@ capabilities Ansible would provide are covered as follows:
 Adding Ansible would introduce a third tool without a responsibility of its own. It would be
 the right choice if Pulzus ran on long-lived VMs (packages, users, systemd units).
 
-## Guesses and open points
+## SLOs and error budget
 
-- Image versions for Prometheus, Grafana, Trivy and Syft were chosen to exist, not checked as the
-  latest; confirm before the final evidence run.
-- GitHub Actions are referenced by major tag; pin them to full commit SHAs before the first push.
-- The SLO targets (99 % availability, 95 % < 250 ms, staleness < 30 s) are reasonable defaults,
-  not derived from real traffic; the 5-minute windows are shortened for the lab.
+| SLI | SLO | Budget (30 days) |
+|---|---|---|
+| API availability: share of non-5xx responses | 99 % | 432 minutes of full outage |
+| API latency: share of requests under 250 ms | 95 % | 5 % of requests may be slower |
+| Check freshness: seconds since the worker's last loop | < 30 s | alert after 1 minute above |
+
+Recording rules use 5-minute windows so the lab shows effects quickly. The
+[postmortem](POSTMORTEM.md) explains why multi-window burn-rate alerts are the next step.

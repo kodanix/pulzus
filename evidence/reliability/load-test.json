@@ -1,0 +1,14 @@
+{
+  "clients": 20,
+  "seconds": 60,
+  "requests": 10593,
+  "throughput_rps": 176.6,
+  "error_rate": 0.0,
+  "latency_ms": {
+    "p50": 106.3,
+    "p95": 193.6,
+    "p99": 235.5
+  },
+  "share_under_250ms": 0.9946,
+  "slo_latency_95pct_under_250ms_met": true
+}

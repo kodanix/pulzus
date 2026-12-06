@@ -18,5 +18,6 @@ USER root
 COPY requirements-dev.txt .
 RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY tests/ ./tests/
+COPY ruff.toml ./
 USER 10001
 CMD ["pytest", "-q", "-p", "no:cacheprovider", "tests/unit"]

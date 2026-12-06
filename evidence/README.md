@@ -10,6 +10,9 @@ GitHub; the excerpts below quote their decisive lines.
 | Image pushed by digest, signed (Rekor tlog entries), SBOM attested; scan gate passed after the base-image fix | [ci/ci-run.txt](ci/ci-run.txt) | `ci.yml` job `image` |
 | GitOps: CI commits the new digest to `deploy/envs/staging` | [ci/ci-run.txt](ci/ci-run.txt), commit `c5124d3` | `ci.yml` job `promote-staging` |
 | OpenTofu builds kind, namespaces, secrets and Argo CD; Argo CD deploys staging from Git; flows pass against the Argo CD deployment; manual scaling self-healed; second `tofu plan` shows no changes | [ci/gitops-run.txt](ci/gitops-run.txt), [gitops run](https://github.com/kodanix/pulzus/actions/runs/47576388127) | `./pulzus.sh k8s up`, `k8s plan`, `k8s e2e`, `k8s drift` |
+| Outage of Pulzus itself (PostgreSQL stopped 3 min under traffic): availability SLI drops, both paging alerts fire, automatic recovery | [observability/db-outage-scenario.jsonl](observability/db-outage-scenario.jsonl), [postmortem](../docs/POSTMORTEM.md) | `./pulzus.sh observe-db-outage` |
+| Load test: 20 clients for 60 s, 10 % writes: 177 req/s, p95 194 ms, 0 errors, latency SLO met | [reliability/load-test.json](reliability/load-test.json) | `./pulzus.sh load` |
+| Signature and SBOM attestation verified with cosign; SBOM has 116 packages | [CI run, image job](https://github.com/kodanix/pulzus/actions/runs/47577721364) | `ci.yml` step "Verify signature and SBOM attestation" |
 | SLIs during a 60 s outage of a monitored endpoint: incident opened and resolved, check failure ratio rises, API SLOs unaffected | [observability/outage-scenario.json](observability/outage-scenario.json), [worker logs](observability/worker-incident-logs.txt), [dashboard](observability/grafana-dashboard.png) | `./pulzus.sh observe` |
 
 ## Observability result (2026-12-05, local Compose run)
@@ -26,6 +29,7 @@ intended separation between the product's SLIs and the data it reports.
 
 ## Not yet covered
 
-- Production promotion through a merged release PR (the workflow's branch exists; opening
-  the PR needs the repository setting described in the README).
-- An outage of Pulzus itself long enough to fire `PulzusApiAvailabilityBelowSLO` (2 min).
+- Production promotion through a merged release PR is waiting for review:
+  [PR #1](https://github.com/kodanix/pulzus/pull/1).
+- The database-outage file starts at the outage phase; its baseline is in
+  `outage-scenario.json` (100 % availability). The wrapper now records the baseline too.

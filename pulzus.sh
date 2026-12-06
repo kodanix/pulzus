@@ -18,6 +18,8 @@ case "${1:-help}" in
   up)        ensure_secret; $DC up -d --build --wait db api worker target; echo "READY: http://127.0.0.1:8080/docs" ;;
   obs)       ensure_secret; $DC --profile observability up -d --wait; echo "Grafana: http://127.0.0.1:3000" ;;
   unit)      docker build -q --target test -t pulzus:test . >/dev/null; docker run --rm pulzus:test ;;
+  lint)      docker build -q --target test -t pulzus:test . >/dev/null
+             docker run --rm pulzus:test ruff check --no-cache src tests ;;
   e2e)
     ensure_secret
     $DC up -d --build --wait db api worker target
@@ -39,6 +41,26 @@ case "${1:-help}" in
     $DC --profile test run --rm -T e2e python tests/scenario/outage.py > evidence/observability/outage-scenario.json
     $DC logs --no-color --no-log-prefix --since 3m worker | grep -E '"incident (opened|resolved)"' > evidence/observability/worker-incident-logs.txt || true
     echo "evidence/observability/ written" ;;
+  observe-db-outage)
+    # Outage of Pulzus itself: stop PostgreSQL for 3 minutes under traffic, record SLIs and alerts.
+    ensure_secret
+    $DC --profile observability up -d --build --wait
+    $DC --profile test build -q e2e
+    mkdir -p evidence/observability
+    f=evidence/observability/db-outage-scenario.jsonl
+    $DC --profile test run --rm -T -e PHASE=baseline e2e python tests/scenario/db_outage.py > "$f"
+    $DC stop db
+    $DC --profile test run --rm -T -e PHASE=outage e2e python tests/scenario/db_outage.py >> "$f"
+    $DC start db
+    $DC --profile test run --rm -T -e PHASE=recovery e2e python tests/scenario/db_outage.py >> "$f"
+    echo "$f written" ;;
+  load)
+    ensure_secret
+    $DC up -d --build --wait db api worker target
+    $DC --profile test build -q e2e
+    mkdir -p evidence/reliability
+    $DC --profile test run --rm -T -e LOAD_CLIENTS="${LOAD_CLIENTS:-20}" -e LOAD_SECONDS="${LOAD_SECONDS:-60}" \
+      e2e python tests/scenario/load.py | tee evidence/reliability/load-test.json ;;
   restore-drill)
     # Backup -> simulated data loss -> restore -> verify, all automated.
     ensure_secret
@@ -64,5 +86,5 @@ case "${1:-help}" in
   logs)      $DC logs -f "${2:-api}" ;;
   down)      $DC --profile observability --profile test down ;;
   clean)     $DC --profile observability --profile test down -v --remove-orphans; rm -rf .local ;;
-  *)         echo "usage: $0 {up|obs|observe|unit|e2e|drill|restore-drill|k8s CMD|backup|restore FILE|logs [svc]|down|clean}" ;;
+  *)         echo "usage: $0 {up|obs|observe|observe-db-outage|load|lint|unit|e2e|drill|restore-drill|k8s CMD|backup|restore FILE|logs [svc]|down|clean}" ;;
 esac

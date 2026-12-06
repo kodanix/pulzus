@@ -3,7 +3,6 @@ PHASE=down while the database is stopped, PHASE=up after it is started again."""
 import os
 
 import pytest
-
 from test_flows import TARGET_PUBLIC, client, create, wait_for
 
 PHASE = os.environ.get("PHASE")

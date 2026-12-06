@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "S", "UP"]
+# S101: assert is how pytest checks; S603/S607 not used.
+per-file-ignores = { "tests/**" = ["S101", "S113"] }

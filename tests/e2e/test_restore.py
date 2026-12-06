@@ -3,7 +3,6 @@ seed -> (backup) -> lose -> (restore) -> verify. Proves a backup brings lost dat
 import os
 
 import pytest
-
 from test_flows import client
 
 PHASE = os.environ.get("PHASE")

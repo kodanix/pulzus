@@ -16,5 +16,5 @@ variable "environments" {
 
 variable "argocd_chart_version" {
   type    = string
-  default = "9.1.0" # GUESS: confirm the current argo-cd Helm chart version
+  default = "9.1.0" # validated by the gitops workflow (Argo CD install + sync)
 }

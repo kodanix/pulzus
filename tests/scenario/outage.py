@@ -36,22 +36,30 @@ def sample(label):
 def traffic(seconds):
     end = time.time() + seconds
     while time.time() < end:
-        api.get("/monitors")
-        api.get("/incidents")
+        for path in ("/monitors", "/incidents"):
+            try:
+                api.get(path)
+            except httpx.HTTPError:
+                pass  # failures are what the SLIs must show
         time.sleep(0.2)
 
 
-httpx.post(f"{TARGET}/admin/recover", timeout=5)
-mid = api.post("/monitors", json={"name": "observe-demo", "url": f"{TARGET}/", "interval_s": 2}).json()["id"]
-out = {"monitor_id": mid, "samples": []}
-traffic(30)
-out["samples"].append(sample("baseline"))
-httpx.post(f"{TARGET}/admin/fail", timeout=5)
-traffic(60)
-out["samples"].append(sample("target outage (60 s)"))
-httpx.post(f"{TARGET}/admin/recover", timeout=5)
-traffic(30)
-out["samples"].append(sample("after recovery"))
-out["incidents"] = [i for i in api.get("/incidents").json() if i["monitor_id"] == mid]
-out["monitor"] = api.get(f"/monitors/{mid}").json()
-print(json.dumps(out, indent=2, default=str))
+def main():
+    httpx.post(f"{TARGET}/admin/recover", timeout=5)
+    mid = api.post("/monitors", json={"name": "observe-demo", "url": f"{TARGET}/", "interval_s": 2}).json()["id"]
+    out = {"monitor_id": mid, "samples": []}
+    traffic(30)
+    out["samples"].append(sample("baseline"))
+    httpx.post(f"{TARGET}/admin/fail", timeout=5)
+    traffic(60)
+    out["samples"].append(sample("target outage (60 s)"))
+    httpx.post(f"{TARGET}/admin/recover", timeout=5)
+    traffic(30)
+    out["samples"].append(sample("after recovery"))
+    out["incidents"] = [i for i in api.get("/incidents").json() if i["monitor_id"] == mid]
+    out["monitor"] = api.get(f"/monitors/{mid}").json()
+    print(json.dumps(out, indent=2, default=str))
+
+
+if __name__ == "__main__":
+    main()
