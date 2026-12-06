@@ -80,7 +80,8 @@ case "${1:-help}" in
     # Kubernetes, OpenTofu and Argo CD tools run in a pinned toolbox container.
     shift
     mkdir -p .local
-    docker build -q -t pulzus-toolbox:1 tooling >/dev/null
+    docker build -q -t pulzus-toolbox:1 tooling >/dev/null \
+      || { echo "toolbox build failed; full log:" >&2; docker build --progress=plain -t pulzus-toolbox:1 tooling; exit 1; }
     docker run --rm --network host -v /var/run/docker.sock:/var/run/docker.sock \
       -v "$PWD:$PWD" -w "$PWD" pulzus-toolbox:1 tooling/lab.sh "$@" ;;
   logs)      $DC logs -f "${2:-api}" ;;
