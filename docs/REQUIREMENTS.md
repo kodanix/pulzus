@@ -7,7 +7,7 @@ Deadline 2026-12-13 23:59 Europe/Budapest, submitted as this repository's URL.
 
 | Condition | Met by | Evidence |
 |---|---|---|
-| Reproducible from a clean environment | Host needs only Docker; every tool runs in pinned containers. CI and the `gitops` workflow build everything on fresh GitHub runners. | [ci run](https://github.com/kodanix/pulzus/actions/runs/47577721364), [gitops run](https://github.com/kodanix/pulzus/actions/runs/47578212429) |
+| Reproducible from a clean environment | Host needs only Docker; every tool runs in pinned containers. CI and the `gitops` workflow build everything on fresh GitHub runners. | [ci run](https://github.com/kodanix/pulzus/actions/runs/47595295727), [gitops run](https://github.com/kodanix/pulzus/actions/runs/47595775991) |
 | No real access secrets | DB passwords generated per run (`.local/`, OpenTofu `random_password`); CI uses the short-lived workflow token and keyless signing; Trivy secret scan gate in CI | `ci.yml` step "Secret scan of the repository" |
 | At least one user flow verified automatically | Four flows plus a restore drill, run in Compose, in kind and against the Argo CD deployment | [evidence/ci](../evidence/ci/) |
 
