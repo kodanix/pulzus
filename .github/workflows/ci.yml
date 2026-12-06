@@ -19,7 +19,7 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint (ruff, incl. bandit security rules)
         run: ./pulzus.sh lint
       - name: Unit tests
@@ -41,7 +41,7 @@ jobs:
   manifests:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Helm lint, render both environments, validate against the Kubernetes schema
         run: |
           docker build -q -t pulzus-toolbox:1 tooling >/dev/null
@@ -58,7 +58,7 @@ jobs:
     needs: test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy to kind with Helm and run the user flows against the cluster
         run: ./pulzus.sh k8s smoke
       - name: Rollout of a broken release is held back, then rolled back
@@ -82,7 +82,7 @@ jobs:
       packages: write      # push to GHCR with the workflow token, no stored secret
       id-token: write      # keyless cosign signing via GitHub OIDC
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build --target base -t "$IMAGE:sha-${GITHUB_SHA::12}" .
       - name: SBOM (SPDX JSON)
@@ -141,7 +141,7 @@ jobs:
       contents: write
     concurrency: { group: promote-staging, cancel-in-progress: false }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Write digest to deploy/envs/staging/values.yaml and commit
         env:
           DIGEST: ${{ needs.image.outputs.digest }}

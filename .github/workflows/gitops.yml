@@ -16,7 +16,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: main }   # the desired state Argo CD will read
       - name: OpenTofu apply (kind, namespaces, secrets, Argo CD) and Argo CD sync from Git
         run: ./pulzus.sh k8s up 2>&1 | tee up.log
