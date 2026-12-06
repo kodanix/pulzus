@@ -1,5 +1,5 @@
 # One image, three roles (api, worker, demo target); the command selects the role.
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 # Apply Debian security updates at build time; the CI scan gate fails on fixable HIGH/CRITICAL.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
