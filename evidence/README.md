@@ -14,6 +14,7 @@ GitHub; the excerpts below quote their decisive lines.
 | Alert rules: burn-rate alerts fire on a 10-minute outage, stay quiet on a 2-minute blip; health checks cannot hide errors | [rules_test.yml](../observability/prometheus/rules_test.yml), CI job `manifests` | `promtool test rules rules_test.yml` |
 | Load test: 20 clients for 60 s, 10 % writes: 177 req/s, p95 194 ms, 0 errors, latency SLO met | [reliability/load-test.json](reliability/load-test.json) | `./pulzus.sh load` |
 | Signature and SBOM attestation verified with cosign; SBOM has 116 packages | [CI run, image job](https://github.com/kodanix/pulzus/actions/runs/47595295727) | `ci.yml` step "Verify signature and SBOM attestation" |
+| Production release through GitOps: PR #5 copied the staging-verified digest to `deploy/envs/production`; Argo CD synced production to 2 API and 2 worker replicas, Healthy | [ci/production-release.txt](ci/production-release.txt), [PR #5](https://github.com/kodanix/pulzus/pull/5) | `promote.yml`, merge the PR |
 | SLIs during a 60 s outage of a monitored endpoint: incident opened and resolved, check failure ratio rises, API SLOs unaffected | [observability/outage-scenario.json](observability/outage-scenario.json), [worker logs](observability/worker-incident-logs.txt), [dashboard](observability/grafana-dashboard.png) | `./pulzus.sh observe` |
 
 ## Observability result (2026-12-05, local Compose run)
@@ -28,10 +29,9 @@ The incident opened at 22:31:09 and was resolved at 22:32:05 UTC with cause `HTT
 The failure of a *monitored* site does not consume Pulzus' own error budget, which is the
 intended separation between the product's SLIs and the data it reports.
 
-## Not yet covered
+## Notes
 
-- Production promotion through a merged release PR is waiting for review:
-  [PR #5](https://github.com/kodanix/pulzus/pull/5). Until it is merged, the production
-  Application is `Synced` but `Progressing`, because Git holds no released digest for it.
 - The database-outage file starts at the outage phase; its baseline is in
   `outage-scenario.json` (100 % availability). The wrapper now records the baseline too.
+- Rollback in production is a revert of the release PR; the same mechanism (digest change
+  in Git, Argo CD sync) is exercised on every staging promotion.
