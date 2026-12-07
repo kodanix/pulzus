@@ -1,7 +1,7 @@
 # Staging: updated automatically by CI after every green build on main (GitOps).
 environment: staging
 image:
-  digest: "sha256:92ce39259a942ce30c2f55672088733aabb514b8f3840acd1da62fb844dffaf0"   # written by CI from commit d63e83141b85
+  digest: "sha256:03351a1609861e8b7e1977fd9cd827545c09f4f639a0da7644202f190077c7f8"   # written by CI from commit cfe30d55bacd
 api:
   replicas: 1
 worker:
