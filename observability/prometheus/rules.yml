@@ -1,6 +1,4 @@
-# SLIs, SLOs and multi-window burn-rate alerts (Google SRE workbook, chapter 5).
-# Availability SLO 99 % over 30 days: error budget 1 %. Health and metrics endpoints are
-# excluded from the SLIs because they do not represent user traffic.
+# SLIs and burn-rate alerts for a 99 % / 30-day SLO; health and metrics routes are excluded.
 groups:
   - name: pulzus-sli
     rules:

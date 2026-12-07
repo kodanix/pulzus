@@ -1,4 +1,5 @@
 """Database connection and idempotent schema setup."""
+
 from importlib import resources
 
 import psycopg

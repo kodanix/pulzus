@@ -3,8 +3,7 @@ rule_files: [rules.yml]
 evaluation_interval: 1m
 
 tests:
-  # Total outage for 10 minutes after 50 minutes of clean traffic (60 requests/min):
-  # the 5m window crosses 14.4 % at once, the 1h window once errors exceed ~9 minutes.
+  # 10-minute total outage after 50 clean minutes: the fast-burn alert must fire.
   - interval: 1m
     input_series:
       - series: 'pulzus_http_requests_total{route="/monitors",code="200"}'
@@ -28,9 +27,7 @@ tests:
           - exp_labels: { severity: ticket }
             exp_annotations: { summary: "API availability below 99 % over the last 5 minutes" }
 
-  # A 2-minute blip after 6 hours of clean traffic: the budget alerts stay quiet, because
-  # 2 minutes are only ~0.5 % of the monthly budget, and the 5m alert is still pending
-  # one minute into the blip.
+  # 2-minute blip after 6 clean hours: too small to page, so every alert stays quiet.
   - interval: 1m
     input_series:
       - series: 'pulzus_http_requests_total{route="/monitors",code="200"}'
@@ -48,8 +45,7 @@ tests:
         alertname: PulzusErrorBudgetSlowBurn
         exp_alerts: []
 
-  # Health-check traffic does not hide errors: 100 % errors on user routes while
-  # /healthz keeps succeeding must still read as 0 % availability.
+  # Successful /healthz traffic must not hide 100 % errors on user routes.
   - interval: 1m
     input_series:
       - series: 'pulzus_http_requests_total{route="/monitors",code="503"}'

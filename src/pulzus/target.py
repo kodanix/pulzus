@@ -1,5 +1,5 @@
-"""Demo target for tests and demos: a site whose outage can be toggled.
-Only used in the local and staging environments, never in production values."""
+"""Demo site whose outage can be toggled; used locally and in staging only."""
+
 from fastapi import FastAPI, Response
 
 app = FastAPI(title="Pulzus demo target")

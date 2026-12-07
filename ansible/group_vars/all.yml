@@ -1,5 +1,4 @@
-# Single source of truth for the environments Ansible configures. OpenTofu creates the
-# namespaces; Ansible owns what runs inside them before the application arrives.
+# Environments Ansible configures (OpenTofu creates the namespaces themselves).
 repo_url: https://github.com/kodanix/pulzus.git
 target_revision: main
 

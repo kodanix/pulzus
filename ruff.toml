@@ -3,5 +3,5 @@ target-version = "py312"
 
 [lint]
 select = ["E", "F", "W", "I", "B", "S", "UP"]
-# S101: assert is how pytest checks; S603/S607 not used.
+# Tests: pytest relies on assert (S101) and httpx has a default timeout (S113).
 per-file-ignores = { "tests/**" = ["S101", "S113"] }

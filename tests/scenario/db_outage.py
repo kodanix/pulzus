@@ -1,5 +1,5 @@
-"""Outage of Pulzus itself: PostgreSQL is stopped by `pulzus.sh observe-db-outage` between
-phases. Each phase drives traffic and prints one JSON line with SLIs and alert states."""
+"""Database outage scenario: SLIs and alerts as one JSON line per phase (`pulzus.sh observe-db-outage`)."""
+
 import json
 import os
 

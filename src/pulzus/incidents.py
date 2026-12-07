@@ -1,13 +1,14 @@
 """Pure incident state machine, kept free of I/O so it is unit-testable."""
+
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class Decision:
-    status: str               # new monitor status: up / down / unchanged value
+    status: str  # new monitor status: up / down / unchanged value
     consecutive_failures: int
-    open_incident: bool       # open a new incident now
-    resolve_incident: bool    # resolve the open incident now
+    open_incident: bool  # open a new incident now
+    resolve_incident: bool  # resolve the open incident now
 
 
 def decide(ok: bool, status: str, consecutive_failures: int, threshold: int) -> Decision:

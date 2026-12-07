@@ -1,6 +1,5 @@
 name: promote-production
-# Manual, reviewed promotion: copies the digest that is already running and tested in staging
-# into production values and opens a PR. Merging the PR is the release; Argo CD applies it.
+# Opens a PR that copies the tested staging digest to production; merging it is the release.
 on:
   workflow_dispatch:
 

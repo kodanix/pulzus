@@ -1,5 +1,4 @@
-# Layer 1: the cluster. Layer 2: cluster-wide services and per-environment secrets.
-# Layer 3 (the application) is NOT managed here: Argo CD deploys it from Git.
+# Cluster, Argo CD and per-environment secrets; the application itself is deployed by Argo CD.
 
 resource "kind_cluster" "this" {
   name            = var.cluster_name
@@ -40,8 +39,7 @@ resource "kubernetes_namespace" "env" {
   }
 }
 
-# One random password per environment. It exists only in the cluster and in the local
-# state file under .local/ (git-ignored); it is never written to the repository.
+# Lives only in the cluster and the git-ignored local state, never in the repository.
 resource "random_password" "db" {
   for_each = var.environments
   length   = 32

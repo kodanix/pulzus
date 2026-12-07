@@ -9,8 +9,7 @@ ensure_secret() {
   # Random local-only password; real deployments get theirs from a secret store.
   mkdir -p .local
   [ -s .local/db_password ] || od -An -N24 -tx1 /dev/urandom | tr -d ' \n' > .local/db_password
-  # 0644: Compose file secrets are bind mounts and the containers run as non-root users.
-  # The .local directory itself is 0700, so other host users still cannot read it.
+  # 0644 so non-root containers can read the bind mount; the 0700 directory keeps others out.
   chmod 700 .local; chmod 644 .local/db_password
 }
 
@@ -19,7 +18,7 @@ case "${1:-help}" in
   obs)       ensure_secret; $DC --profile observability up -d --wait; echo "Grafana: http://127.0.0.1:3000" ;;
   unit)      docker build -q --target test -t pulzus:test . >/dev/null; docker run --rm pulzus:test ;;
   lint)      docker build -q --target test -t pulzus:test . >/dev/null
-             docker run --rm pulzus:test ruff check --no-cache src tests ;;
+             docker run --rm pulzus:test sh -c "ruff check --no-cache src tests && ruff format --check --no-cache src tests" ;;
   e2e)
     ensure_secret
     $DC up -d --build --wait db api worker target

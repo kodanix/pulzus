@@ -27,7 +27,7 @@ The first run needs internet access to pull pinned images and Python packages.
 ./pulzus.sh observe   # monitored-endpoint outage; writes SLIs, alerts and logs to evidence/observability/
 ./pulzus.sh observe-db-outage  # outage of Pulzus itself (3 min); SLO alerts fire and resolve
 ./pulzus.sh load      # 20 clients for 60 s; throughput, latency percentiles, error rate
-./pulzus.sh lint      # ruff, including security rules
+./pulzus.sh lint      # ruff lint (incl. security rules) and format check
 ./pulzus.sh clean     # removes containers, volumes and the generated .local/ directory
 ```
 

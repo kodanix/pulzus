@@ -1,5 +1,5 @@
-"""Flow 4: database outage and recovery. Run in phases by `pulzus.sh drill`:
-PHASE=down while the database is stopped, PHASE=up after it is started again."""
+"""Flow 4, database outage and recovery: phases down/up are driven by `pulzus.sh drill`."""
+
 import os
 
 import pytest
@@ -11,7 +11,7 @@ PHASE = os.environ.get("PHASE")
 @pytest.mark.skipif(PHASE != "down", reason="run by pulzus.sh drill")
 def test_api_reports_not_ready_but_stays_alive():
     wait_for(lambda: client.get("/readyz").status_code == 503, "api not ready")
-    assert client.get("/healthz").status_code == 200   # liveness stays up: no restart loop
+    assert client.get("/healthz").status_code == 200  # liveness stays up: no restart loop
     assert client.get("/monitors").status_code == 503  # clear error, not a hang or a 500
 
 

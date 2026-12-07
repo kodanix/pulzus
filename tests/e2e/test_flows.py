@@ -1,10 +1,5 @@
-"""End-to-end user flows against a running stack (Compose or Kubernetes).
+"""User flows 1-3 against a running stack; flow 4 is in test_recovery.py (see README)."""
 
-Flow 1: register a monitor and see successful checks.
-Flow 2 (error + recovery): the target fails -> incident opens -> target recovers -> incident resolves.
-Flow 3: invalid input is rejected and nothing is stored.
-Flow 4 (recovery) lives in test_recovery.py; `pulzus.sh drill` stops and starts the database around it.
-"""
 import os
 import time
 import uuid
@@ -78,8 +73,11 @@ def test_flow2_outage_opens_and_recovery_resolves_incident():
 
 def test_flow3_invalid_input_rejected_and_not_stored():
     before = len(client.get("/monitors").json())
-    for bad in ({"name": "x", "url": "ftp://nope"}, {"name": "", "url": "http://a.b"},
-                {"name": "x", "url": "http://a.b", "interval_s": 1}):
+    for bad in (
+        {"name": "x", "url": "ftp://nope"},
+        {"name": "", "url": "http://a.b"},
+        {"name": "x", "url": "http://a.b", "interval_s": 1},
+    ):
         assert client.post("/monitors", json=bad).status_code == 422
     assert client.get("/monitors/999999").status_code == 404
     assert len(client.get("/monitors").json()) == before

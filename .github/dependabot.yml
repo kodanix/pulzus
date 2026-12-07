@@ -1,5 +1,4 @@
-# Keeps pinned versions current: first-party actions (by major tag), Python packages
-# (exact pins in requirements*.txt) and base images (Dockerfile).
+# Keeps pinned actions, Python packages and base images current.
 version: 2
 updates:
   - package-ecosystem: github-actions

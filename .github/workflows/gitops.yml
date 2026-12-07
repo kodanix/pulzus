@@ -1,6 +1,5 @@
 name: gitops
-# Full reproduction from a clean runner: OpenTofu creates the cluster and Argo CD, Argo CD
-# deploys the environments from this repository, then the user flows run against staging.
+# Clean-runner reproduction: OpenTofu, Ansible, Argo CD, then the user flows against staging.
 on:
   workflow_dispatch:
   workflow_run:

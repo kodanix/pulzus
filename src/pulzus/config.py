@@ -1,4 +1,5 @@
 """Runtime configuration from environment variables. No secret has a default."""
+
 import os
 from pathlib import Path
 

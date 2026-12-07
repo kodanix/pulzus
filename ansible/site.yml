@@ -1,5 +1,4 @@
-# Configuration layer: run after `tofu apply`, before Argo CD deploys the application.
-# Idempotent: a second run must report changed=0 (checked by `pulzus.sh k8s configure-check`).
+# Runs after `tofu apply`; a second run must report changed=0 (`pulzus.sh k8s configure-check`).
 - name: Configure the Pulzus cluster
   hosts: localhost
   gather_facts: false

@@ -1,4 +1,5 @@
 """JSON line logging so Loki/`docker logs` output can be filtered by field."""
+
 import json
 import logging
 import sys

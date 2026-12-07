@@ -1,5 +1,5 @@
-"""Load test: N concurrent clients for a fixed time against the read and write paths.
-Prints throughput, latency percentiles and error rate, compared with the latency SLO."""
+"""Load test of the read and write paths; reports throughput, latency and errors against the SLO."""
+
 import json
 import os
 import statistics
@@ -39,11 +39,18 @@ threads = [threading.Thread(target=worker, args=(i,)) for i in range(CLIENTS)]
 [t.start() for t in threads]
 [t.join() for t in threads]
 q = statistics.quantiles(lat, n=100)
-print(json.dumps({
-    "clients": CLIENTS, "seconds": SECONDS, "requests": len(lat),
-    "throughput_rps": round(len(lat) / SECONDS, 1),
-    "error_rate": round(len(errors) / len(lat), 4),
-    "latency_ms": {"p50": round(q[49] * 1000, 1), "p95": round(q[94] * 1000, 1), "p99": round(q[98] * 1000, 1)},
-    "share_under_250ms": round(sum(1 for x in lat if x < 0.25) / len(lat), 4),
-    "slo_latency_95pct_under_250ms_met": sum(1 for x in lat if x < 0.25) / len(lat) >= 0.95,
-}, indent=2))
+print(
+    json.dumps(
+        {
+            "clients": CLIENTS,
+            "seconds": SECONDS,
+            "requests": len(lat),
+            "throughput_rps": round(len(lat) / SECONDS, 1),
+            "error_rate": round(len(errors) / len(lat), 4),
+            "latency_ms": {"p50": round(q[49] * 1000, 1), "p95": round(q[94] * 1000, 1), "p99": round(q[98] * 1000, 1)},
+            "share_under_250ms": round(sum(1 for x in lat if x < 0.25) / len(lat), 4),
+            "slo_latency_95pct_under_250ms_met": sum(1 for x in lat if x < 0.25) / len(lat) >= 0.95,
+        },
+        indent=2,
+    )
+)

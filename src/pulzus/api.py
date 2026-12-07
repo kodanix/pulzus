@@ -1,4 +1,5 @@
 """HTTP API: register monitors, read check history and incidents."""
+
 import time
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
@@ -15,7 +16,9 @@ log = logs.setup("pulzus.api")
 
 REQUESTS = Counter("pulzus_http_requests_total", "API requests", ["method", "route", "code"])
 LATENCY = Histogram(
-    "pulzus_http_request_duration_seconds", "API latency", ["route"],
+    "pulzus_http_request_duration_seconds",
+    "API latency",
+    ["route"],
     buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5),
 )
 

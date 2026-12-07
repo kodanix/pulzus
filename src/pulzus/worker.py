@@ -1,4 +1,5 @@
 """Background checker: probes due monitors, records results, opens/resolves incidents."""
+
 import time
 
 import httpx
@@ -49,8 +50,7 @@ def run_cycle(conn: psycopg.Connection, client: httpx.Client) -> int:
         d = decide(ok, status, failures, config.FAILURE_THRESHOLD)
         with conn.transaction():
             conn.execute(
-                "INSERT INTO checks (monitor_id, ok, status_code, latency_ms, error) "
-                "VALUES (%s, %s, %s, %s, %s)",
+                "INSERT INTO checks (monitor_id, ok, status_code, latency_ms, error) VALUES (%s, %s, %s, %s, %s)",
                 (monitor_id, ok, code, latency_ms, err),
             )
             conn.execute(

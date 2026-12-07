@@ -1,5 +1,4 @@
-# Toolbox: everything the Kubernetes/GitOps/IaC lab needs, pinned and checksum-verified,
-# so the host only needs Docker. Same pattern as the course challenge tooling.
+# Pinned, checksum-verified lab toolbox, so the host only needs Docker.
 FROM docker:27.5.1-cli
 ARG TARGETARCH
 ARG KIND=v0.33.0 KUBECTL=v1.34.1 HELM=v4.3.0 TOFU=1.12.6 KUBECONFORM=v0.7.0

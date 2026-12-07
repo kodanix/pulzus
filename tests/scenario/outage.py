@@ -1,6 +1,5 @@
-"""Observability scenario: steady traffic, a 60 s outage of the monitored target, recovery.
-Prints one JSON document with SLI values, alerts and incident data sampled from Prometheus
-and the API, so the result can be stored as evidence. Run by `pulzus.sh observe`."""
+"""Target outage scenario: SLIs, alerts and incidents as one JSON document (`pulzus.sh observe`)."""
+
 import json
 import time
 

@@ -1,5 +1,5 @@
-"""Restore drill, run in phases by `pulzus.sh restore-drill`:
-seed -> (backup) -> lose -> (restore) -> verify. Proves a backup brings lost data back."""
+"""Restore drill: phases seed/lose/verify are driven by `pulzus.sh restore-drill`."""
+
 import os
 
 import pytest

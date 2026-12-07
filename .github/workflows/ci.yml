@@ -9,10 +9,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/pulzus
-  # Scanners run as container images pinned by digest instead of third-party actions, so CI
-  # and local runs use the same command. See docs/ARCHITECTURE.md (Trivy supply-chain
-  # incident, CVE-2026-33634: pinning by digest means a re-pointed tag cannot change what
-  # CI runs).
+  # Scanners pinned by digest, not tag (Trivy CVE-2026-33634; see docs/ARCHITECTURE.md).
   TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
   SYFT_IMAGE: anchore/syft:v1.40.0@sha256:11a68ff5cd49a1579e1f05b061a96edf0a5add161ea5f38d62fc979704c46918
 
@@ -21,7 +18,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Lint (ruff, incl. bandit security rules)
+      - name: Lint and format check (ruff, incl. bandit security rules)
         run: ./pulzus.sh lint
       - name: Unit tests
         run: ./pulzus.sh unit
